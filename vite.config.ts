@@ -4,8 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
+    base: command === 'build' ? '/digital-health-link-center/' : '/',
     plugins: [
       react(),
       tailwindcss(),
@@ -24,6 +25,10 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          const rootNoJekyll = path.resolve(__dirname, '.nojekyll');
+          if (fs.existsSync(distDir) && fs.existsSync(rootNoJekyll)) {
+            fs.copyFileSync(rootNoJekyll, path.resolve(distDir, '.nojekyll'));
           }
         },
       },
