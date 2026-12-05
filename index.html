@@ -1,0 +1,3606 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Health Link Center – ศูนย์รวมระบบงานสุขภาพดิจิทัล</title>
+    <meta
+      name="description"
+      content="ศูนย์รวมระบบงานสุขภาพดิจิทัล กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก รวบรวมและจัดการระบบงานราชการแยกตามภารกิจและหน่วยงานเจ้าของระบบ"
+    />
+    <meta property="og:title" content="Digital Health Link Center – ศูนย์รวมระบบงานสุขภาพดิจิทัล" />
+    <meta
+      property="og:description"
+      content="ศูนย์รวมระบบงานสุขภาพดิจิทัล กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก รวบรวมและจัดการระบบงานราชการแยกตามภารกิจและหน่วยงานเจ้าของระบบ"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#064E3B" />
+
+    <!-- Thai Typography: Prompt (Headings/Display) & Sarabun (Body/Links) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        /* 60% Dominant Neutral Canvas */
+        --bg-canvas: #f4f7f6;
+        /* 30% Structural Surfaces & Ink */
+        --bg-surface: #ffffff;
+        --bg-surface-subtle: #f7faf9;
+        --border-subtle: #e0e7e4;
+        --border-divider: #ecf1ef;
+        --ink-primary: #0f2922;
+        --ink-secondary: #334b43;
+        --ink-muted: #5a726a;
+        /* 10% Emerald & Government Deep Green Accent */
+        --emerald-950: #043226;
+        --emerald-900: #064e3b;
+        --emerald-800: #065f46;
+        --emerald-700: #047857;
+        --emerald-600: #059669;
+        --emerald-100: #d1fae5;
+        --emerald-50: #ecfdf5;
+        --highlight-bg: #d1fae5;
+        --highlight-ink: #064e3b;
+        --danger-700: #b91c1c;
+        --danger-600: #dc2626;
+        --danger-50: #fef2f2;
+        --warn-700: #b45309;
+        --warn-50: #fffbeb;
+
+        /* Geometry & Motion */
+        --radius-card: 14px;
+        --radius-item: 8px;
+        --radius-control: 10px;
+        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        --shadow-card-hover: 0 12px 28px -12px rgba(6, 78, 59, 0.14),
+          0 2px 6px -1px rgba(6, 78, 59, 0.05);
+        --shadow-floating: 0 8px 20px -4px rgba(6, 78, 59, 0.28);
+        --shadow-modal: 0 24px 48px -12px rgba(4, 50, 38, 0.26);
+
+        /* Font Families */
+        --font-display: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-body: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-canvas);
+        color: var(--ink-primary);
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body.modal-open {
+        overflow: hidden;
+      }
+
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 12px;
+        z-index: 100;
+        background: var(--emerald-900);
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-family: var(--font-display);
+        font-size: 0.875rem;
+        text-decoration: none;
+      }
+
+      .skip-link:focus {
+        left: 16px;
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1380px;
+        margin: 0 auto;
+        padding-inline: 24px;
+      }
+
+      /* Header */
+      .site-header {
+        position: relative;
+        background: linear-gradient(135deg, var(--emerald-950) 0%, var(--emerald-900) 58%, var(--emerald-800) 100%);
+        color: #ffffff;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+
+      .site-header::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+            circle at 88% 16%,
+            rgba(16, 185, 129, 0.2) 0%,
+            rgba(16, 185, 129, 0) 44%
+          ),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 44px 44px, 44px 44px;
+        pointer-events: none;
+      }
+
+      .header-inner {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        padding-block: 34px 32px;
+      }
+
+      .brand-block {
+        display: flex;
+        align-items: flex-start;
+        gap: 18px;
+        min-width: 0;
+      }
+
+      .brand-emblem {
+        flex-shrink: 0;
+        width: 54px;
+        height: 54px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #a7f3d0;
+        margin-top: 2px;
+      }
+
+      .brand-text {
+        min-width: 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.375rem, 2.3vw, 1.9rem);
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+        color: #ffffff;
+        text-wrap: balance;
+      }
+
+      .brand-subtitle-th {
+        margin: 6px 0 0;
+        font-family: var(--font-display);
+        font-size: clamp(1rem, 1.3vw, 1.15rem);
+        font-weight: 500;
+        line-height: 1.4;
+        color: #d1fae5;
+      }
+
+      .brand-org {
+        margin: 4px 0 0;
+        font-size: 0.9375rem;
+        color: rgba(236, 253, 245, 0.84);
+      }
+
+      .header-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .header-summary {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding-left: 28px;
+        border-left: 1px solid rgba(255, 255, 255, 0.16);
+      }
+
+      .summary-item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+      }
+
+      .summary-value {
+        font-family: var(--font-display);
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.1;
+        color: #ffffff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .summary-label {
+        margin-top: 4px;
+        font-size: 0.8125rem;
+        color: rgba(209, 250, 229, 0.86);
+        white-space: nowrap;
+      }
+
+      .last-updated-text {
+        margin: 0;
+        font-size: 0.8125rem;
+        color: rgba(209, 250, 229, 0.82);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      /* Toolbar */
+      .toolbar-band {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: rgba(244, 247, 246, 0.95);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .toolbar-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-block: 12px;
+      }
+
+      .toolbar-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+      }
+
+      .toolbar-subrow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        font-size: 0.84375rem;
+        color: var(--ink-secondary);
+      }
+
+      .search-field-wrap {
+        position: relative;
+        flex: 1 1 280px;
+        max-width: 440px;
+      }
+
+      .search-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-muted);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+      }
+
+      .search-input {
+        width: 100%;
+        height: 42px;
+        padding: 0 72px 0 40px;
+        border: 1px solid #c9d6d1;
+        border-radius: var(--radius-control);
+        background-color: var(--bg-surface);
+        color: var(--ink-primary);
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+      }
+
+      .search-input::placeholder {
+        color: #6a8078;
+      }
+
+      .search-input:hover {
+        border-color: #9ab2a8;
+      }
+
+      .search-input:focus {
+        outline: none;
+        border-color: var(--emerald-600);
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+      }
+
+      .search-clear-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 30px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-body);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .search-clear-btn:hover {
+        background-color: #eaf0ee;
+        color: var(--ink-primary);
+      }
+
+      .search-clear-btn[hidden],
+      .search-kbd[hidden] {
+        display: none;
+      }
+
+      .search-kbd {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.75rem;
+        color: var(--ink-muted);
+        border: 1px solid #d5dfdb;
+        border-radius: 5px;
+        padding: 2px 7px;
+        background: var(--bg-surface-subtle);
+        pointer-events: none;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* Segmented Control */
+      .mode-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        border-radius: var(--radius-control);
+        background-color: #e4edea;
+        border: 1px solid #d5e2dd;
+      }
+
+      .mode-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 13px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-display);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+
+      .mode-btn:hover {
+        color: var(--ink-primary);
+      }
+
+      .mode-btn.is-active {
+        background-color: var(--bg-surface);
+        color: var(--emerald-900);
+        box-shadow: 0 1px 3px rgba(6, 78, 59, 0.12);
+      }
+
+      .mode-btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+
+      /* Action Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 9px;
+        font-family: var(--font-display);
+        font-size: 0.84375rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out),
+          color 150ms var(--ease-out);
+      }
+
+      .btn svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .btn:focus-visible,
+      .mode-btn:focus-visible,
+      .icon-btn:focus-visible {
+        outline: 2px solid var(--emerald-600);
+        outline-offset: 2px;
+      }
+
+      .btn-primary {
+        background-color: var(--emerald-700);
+        color: #ffffff;
+        border-color: var(--emerald-700);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--emerald-800);
+        border-color: var(--emerald-800);
+      }
+
+      .btn-secondary {
+        background-color: var(--bg-surface);
+        color: var(--ink-secondary);
+        border-color: #cbd7d2;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--emerald-50);
+        border-color: #9ad4bf;
+        color: var(--emerald-900);
+      }
+
+      .btn-danger {
+        background-color: var(--danger-600);
+        color: #ffffff;
+        border-color: var(--danger-600);
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background-color: var(--danger-700);
+        border-color: var(--danger-700);
+      }
+
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .subrow-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+      }
+
+      .search-meta {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .search-meta strong {
+        font-weight: 600;
+        color: var(--emerald-800);
+      }
+
+      .meta-sep {
+        margin-inline: 8px;
+        color: #9cb0a8;
+      }
+
+      .toggle-hidden-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        color: var(--ink-muted);
+        font-size: 0.8125rem;
+        user-select: none;
+      }
+
+      .toggle-hidden-label input {
+        accent-color: var(--emerald-700);
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+      }
+
+      .subrow-tools {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .text-tool-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: none;
+        background: transparent;
+        padding: 4px 2px;
+        color: var(--ink-secondary);
+        font-family: var(--font-body);
+        font-size: 0.84375rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: color 140ms var(--ease-out);
+      }
+
+      .text-tool-btn:hover {
+        color: var(--emerald-700);
+      }
+
+      .text-tool-btn:focus-visible {
+        outline: 2px solid var(--emerald-600);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      .text-tool-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* Main Directory */
+      .main-content {
+        flex: 1;
+        padding-block: 26px 56px;
+      }
+
+      .directory-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+        align-items: stretch;
+      }
+
+      .group-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-card);
+        padding: 20px 20px 16px;
+        display: flex;
+        flex-direction: column;
+        transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out),
+          box-shadow 180ms var(--ease-out);
+      }
+
+      .group-card:hover {
+        transform: translateY(-2px);
+        border-color: #9ad4bf;
+        box-shadow: var(--shadow-card-hover);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-divider);
+      }
+
+      .group-emblem {
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background-color: var(--emerald-50);
+        border: 1px solid #cceee0;
+        color: var(--emerald-800);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out),
+          color 180ms var(--ease-out);
+      }
+
+      .group-card:hover .group-emblem {
+        background-color: var(--emerald-800);
+        border-color: var(--emerald-800);
+        color: #ffffff;
+      }
+
+      .group-emblem svg {
+        width: 38px;
+        height: 38px;
+        display: block;
+      }
+
+      .group-heading-wrap {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .group-title-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .group-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--ink-primary);
+        overflow-wrap: break-word;
+      }
+
+      .group-count {
+        flex-shrink: 0;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .group-meta {
+        margin: 4px 0 0;
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        color: var(--ink-muted);
+      }
+
+      /* Link List & Inline Item Actions */
+      .link-list {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .link-item {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-inline: -6px;
+        padding-inline: 6px;
+        border-radius: var(--radius-item);
+        transition: background-color 150ms var(--ease-out);
+      }
+
+      .link-item:hover,
+      .link-item:focus-within {
+        background-color: var(--emerald-50);
+      }
+
+      .link-item.is-hidden-link {
+        opacity: 0.62;
+      }
+
+      .system-link {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 40px;
+        padding: 7px 4px;
+        color: var(--ink-secondary);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        line-height: 1.38;
+        transition: color 150ms var(--ease-out);
+      }
+
+      .link-item:hover .system-link {
+        color: var(--emerald-800);
+      }
+
+      .system-link:focus-visible {
+        outline: 2px solid var(--emerald-600);
+        outline-offset: 1px;
+        border-radius: 6px;
+      }
+
+      .system-link-body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .system-link-name {
+        overflow-wrap: break-word;
+      }
+
+      .system-link-sub {
+        font-size: 0.78125rem;
+        font-weight: 400;
+        color: var(--ink-muted);
+        line-height: 1.3;
+        margin-top: 1px;
+        overflow-wrap: break-word;
+      }
+
+      .system-link-hidden-note {
+        color: var(--warn-700);
+        font-weight: 600;
+      }
+
+      .ext-icon {
+        flex-shrink: 0;
+        width: 13px;
+        height: 13px;
+        color: #89a199;
+        opacity: 0.8;
+        transition: transform 160ms var(--ease-out), color 160ms var(--ease-out),
+          opacity 160ms var(--ease-out);
+      }
+
+      .system-link:hover .ext-icon {
+        color: var(--emerald-600);
+        opacity: 1;
+        transform: translate(2px, -2px);
+      }
+
+      .item-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+        opacity: 0.38;
+        transition: opacity 150ms var(--ease-out);
+      }
+
+      .link-item:hover .item-actions,
+      .link-item:focus-within .item-actions {
+        opacity: 1;
+      }
+
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+      }
+
+      .icon-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .icon-btn:hover:not(:disabled) {
+        background-color: #d7efe5;
+        color: var(--emerald-900);
+      }
+
+      .icon-btn.is-danger:hover:not(:disabled) {
+        background-color: var(--danger-50);
+        color: var(--danger-700);
+      }
+
+      .icon-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      mark.search-match {
+        background-color: var(--highlight-bg);
+        color: var(--highlight-ink);
+        padding: 0 2px;
+        border-radius: 3px;
+        font-weight: 600;
+      }
+
+      /* Loading & Empty States */
+      .empty-state {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-card);
+        padding: 48px 24px;
+        text-align: center;
+        max-width: 520px;
+        margin: 24px auto 0;
+      }
+
+      .empty-state[hidden] {
+        display: none;
+      }
+
+      .empty-icon {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 14px;
+        border-radius: 12px;
+        background: var(--emerald-50);
+        color: var(--emerald-700);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .empty-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .empty-desc {
+        margin: 6px 0 20px;
+        font-size: 0.9375rem;
+        color: var(--ink-muted);
+      }
+
+      /* Footer */
+      .site-footer {
+        background-color: var(--bg-surface);
+        border-top: 1px solid var(--border-subtle);
+        padding-block: 24px;
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+      }
+
+      .footer-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--emerald-900);
+      }
+
+      .footer-org {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--ink-muted);
+      }
+
+      /* Back to Top */
+      .back-to-top {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 40;
+        width: 46px;
+        height: 46px;
+        border: none;
+        border-radius: 12px;
+        background-color: var(--emerald-900);
+        color: #ffffff;
+        box-shadow: var(--shadow-floating);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transform: translateY(12px);
+        pointer-events: none;
+        transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out),
+          background-color 150ms var(--ease-out);
+      }
+
+      .back-to-top.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .back-to-top:hover {
+        background-color: var(--emerald-700);
+        transform: translateY(-2px);
+      }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background-color: rgba(4, 34, 26, 0.56);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+
+      .modal-backdrop[hidden] {
+        display: none;
+      }
+
+      .modal-dialog {
+        width: 100%;
+        max-width: 680px;
+        max-height: min(90vh, 840px);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        box-shadow: var(--shadow-modal);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .modal-dialog.is-compact {
+        max-width: 460px;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--border-divider);
+      }
+
+      .modal-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.0625rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .modal-body {
+        padding: 20px 22px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      .modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 22px;
+        border-top: 1px solid var(--border-divider);
+        background-color: var(--bg-surface-subtle);
+      }
+
+      /* Form Elements inside Modals */
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 16px;
+      }
+
+      .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .form-field.is-full {
+        grid-column: 1 / -1;
+      }
+
+      .form-label {
+        font-family: var(--font-display);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--ink-primary);
+      }
+
+      .form-label .req {
+        color: var(--danger-600);
+        margin-left: 2px;
+      }
+
+      .form-input,
+      .form-select,
+      .form-textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #c7d4cf;
+        border-radius: 8px;
+        background-color: var(--bg-surface);
+        color: var(--ink-primary);
+        font-family: var(--font-body);
+        font-size: 0.9375rem;
+        transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+      }
+
+      .form-input,
+      .form-select {
+        height: 40px;
+      }
+
+      .form-textarea {
+        min-height: 68px;
+        resize: vertical;
+      }
+
+      .form-input:focus,
+      .form-select:focus,
+      .form-textarea:focus {
+        outline: none;
+        border-color: var(--emerald-600);
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+      }
+
+      .form-hint {
+        font-size: 0.78125rem;
+        color: var(--ink-muted);
+      }
+
+      .form-error {
+        font-size: 0.8125rem;
+        color: var(--danger-700);
+        font-weight: 600;
+      }
+
+      .form-error[hidden] {
+        display: none;
+      }
+
+      .checkbox-panel {
+        border: 1px solid var(--border-subtle);
+        border-radius: 9px;
+        padding: 10px 12px;
+        background-color: var(--bg-surface-subtle);
+        max-height: 150px;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 12px;
+      }
+
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        font-size: 0.84375rem;
+        color: var(--ink-secondary);
+        cursor: pointer;
+        line-height: 1.35;
+      }
+
+      .check-item input {
+        margin-top: 3px;
+        accent-color: var(--emerald-700);
+        flex-shrink: 0;
+      }
+
+      .inline-add-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .inline-add-row .form-input {
+        height: 36px;
+        font-size: 0.875rem;
+      }
+
+      .inline-add-row .btn {
+        height: 36px;
+        padding: 0 12px;
+        font-size: 0.8125rem;
+      }
+
+      .switch-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+      }
+
+      .switch-row input {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--emerald-700);
+        cursor: pointer;
+      }
+
+      /* Honeypot hidden offscreen */
+      .hp-field {
+        position: absolute;
+        left: -9999px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+
+      /* Manage Lists inside Modals (Categories / Trash / History) */
+      .modal-tabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 9px;
+        background-color: #e6eeeb;
+        margin-bottom: 16px;
+      }
+
+      .manage-list {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--border-divider);
+      }
+
+      .manage-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 4px;
+        border-bottom: 1px solid var(--border-divider);
+      }
+
+      .manage-row-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .manage-row-title {
+        font-weight: 600;
+        color: var(--ink-primary);
+        font-size: 0.9375rem;
+        line-height: 1.35;
+      }
+
+      .manage-row-meta {
+        font-size: 0.8125rem;
+        color: var(--ink-muted);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .manage-row-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .btn-sm {
+        height: 32px;
+        padding: 0 11px;
+        font-size: 0.8125rem;
+        border-radius: 7px;
+      }
+
+      .notice-banner {
+        padding: 10px 14px;
+        border-radius: 9px;
+        border: 1px solid #cceee0;
+        background-color: var(--emerald-50);
+        color: var(--emerald-900);
+        font-size: 0.84375rem;
+        margin-bottom: 14px;
+      }
+
+      /* Toast */
+      .toast-stack {
+        position: fixed;
+        left: 24px;
+        bottom: 24px;
+        z-index: 120;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: min(400px, calc(100vw - 32px));
+      }
+
+      .toast-item {
+        background-color: var(--emerald-950);
+        color: #ffffff;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 0.875rem;
+        box-shadow: var(--shadow-floating);
+        line-height: 1.4;
+      }
+
+      .toast-item.is-error {
+        background-color: var(--danger-700);
+      }
+
+      /* Touch devices keep item actions visible */
+      @media (hover: none) {
+        .item-actions {
+          opacity: 1;
+        }
+      }
+
+      /* Tablet: 2 Columns */
+      @media (max-width: 1120px) {
+        .directory-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px;
+        }
+
+        .header-inner {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 18px;
+          padding-block: 26px 24px;
+        }
+
+        .header-right {
+          align-items: flex-start;
+          width: 100%;
+        }
+
+        .header-summary {
+          padding-left: 0;
+          padding-top: 14px;
+          border-left: none;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          width: 100%;
+          justify-content: flex-start;
+        }
+
+        .summary-item {
+          align-items: flex-start;
+        }
+      }
+
+      /* Mobile: 1 Column */
+      @media (max-width: 639px) {
+        .container {
+          padding-inline: 16px;
+        }
+
+        .brand-emblem {
+          width: 44px;
+          height: 44px;
+        }
+
+        .toolbar-band {
+          position: static;
+        }
+
+        .search-field-wrap {
+          max-width: none;
+          flex-basis: 100%;
+        }
+
+        .search-kbd {
+          display: none;
+        }
+
+        .toolbar-actions {
+          width: 100%;
+        }
+
+        .mode-switch {
+          flex: 1 1 100%;
+        }
+
+        .mode-btn {
+          flex: 1 1 0;
+          height: 40px;
+        }
+
+        .directory-grid {
+          grid-template-columns: 1fr;
+          gap: 14px;
+        }
+
+        .form-grid,
+        .checkbox-panel {
+          grid-template-columns: 1fr;
+        }
+
+        .icon-btn {
+          width: 34px;
+          height: 34px;
+        }
+
+        .footer-inner {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
+        }
+
+        .back-to-top {
+          right: 16px;
+          bottom: 16px;
+        }
+
+        .toast-stack {
+          left: 16px;
+          bottom: 16px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#directory">ข้ามไปยังรายการระบบงาน</a>
+
+    <!-- Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-block">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3z" />
+              <path d="M12 8v8" />
+              <path d="M8 12h8" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">DIGITAL HEALTH LINK CENTER</h1>
+            <p class="brand-subtitle-th">ศูนย์รวมระบบงานสุขภาพดิจิทัล</p>
+            <p class="brand-org">กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก</p>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-summary" aria-label="สรุปจำนวนหมวดหมู่และระบบงานราชการที่ไม่ซ้ำกัน">
+            <div class="summary-item">
+              <span class="summary-value" id="total-groups">0</span>
+              <span class="summary-label" id="total-groups-label">หมวดภารกิจ</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-value" id="total-links">0</span>
+              <span class="summary-label">ระบบงานทั้งหมด</span>
+            </div>
+          </div>
+          <p class="last-updated-text" id="last-updated-text">ปรับปรุงล่าสุด: -</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search, Mode Toggle & Management Toolbar -->
+    <section class="toolbar-band" aria-label="ค้นหา สลับมุมมอง และจัดการข้อมูลระบบงาน">
+      <div class="container toolbar-inner">
+        <div class="toolbar-row">
+          <div class="search-field-wrap">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
+              </svg>
+            </span>
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="ค้นหาชื่อระบบ ภารกิจ หรือหน่วยงาน (เช่น HDC, CTAM+, นครนายก)..."
+              aria-label="ค้นหาชื่อระบบ ภารกิจ หรือหน่วยงาน"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="search-kbd" id="search-kbd" aria-hidden="true">/</span>
+            <button
+              type="button"
+              id="search-clear"
+              class="search-clear-btn"
+              aria-label="ล้างคำค้นหา"
+              hidden
+            >
+              ล้าง
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <div class="mode-switch" role="tablist" aria-label="สลับรูปแบบการจัดกลุ่มลิงก์">
+              <button
+                type="button"
+                role="tab"
+                id="mode-by-topic"
+                class="mode-btn is-active"
+                data-mode="by-topic"
+                aria-selected="true"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+                <span>ตามภารกิจ</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="mode-by-org"
+                class="mode-btn"
+                data-mode="by-org"
+                aria-selected="false"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l7-4 7 4v14" />
+                  <path d="M9 21v-4h6v4" />
+                </svg>
+                <span>ตามหน่วยงาน</span>
+              </button>
+            </div>
+
+            <button type="button" id="btn-add-link" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+              </svg>
+              <span>เพิ่มลิงก์</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-subrow">
+          <div class="subrow-left">
+            <div class="search-meta" id="search-meta" aria-live="polite"></div>
+            <label class="toggle-hidden-label">
+              <input type="checkbox" id="toggle-show-hidden" />
+              <span>แสดงรายการที่ปิดการแสดงผล</span>
+            </label>
+          </div>
+
+          <div class="subrow-tools">
+            <button type="button" id="btn-manage-groups" class="text-tool-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7h18" />
+                <path d="M3 12h18" />
+                <path d="M3 17h18" />
+              </svg>
+              <span>จัดการหมวดหมู่ / หน่วยงาน</span>
+            </button>
+            <button type="button" id="btn-history" class="text-tool-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 15" />
+              </svg>
+              <span>ประวัติการแก้ไข</span>
+            </button>
+            <button type="button" id="btn-trash" class="text-tool-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+              </svg>
+              <span id="trash-btn-label">ถังขยะ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Link Directory Grid -->
+    <main id="directory" class="main-content">
+      <div class="container">
+        <div
+          id="directory-grid"
+          class="directory-grid"
+          role="region"
+          aria-label="รายการระบบงานสุขภาพดิจิทัล"
+        ></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+              <path d="M8 11h6" />
+            </svg>
+          </div>
+          <h2 class="empty-title">ไม่พบระบบงาน ภารกิจ หรือหน่วยงานที่ตรงกับคำค้นหา</h2>
+          <p class="empty-desc" id="empty-desc">ลองค้นหาด้วยคำสำคัญอื่น ทั้งภาษาไทยหรือภาษาอังกฤษ</p>
+          <button type="button" id="empty-reset" class="btn btn-primary">แสดงระบบงานทั้งหมด</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="footer-title">Digital Health Link Center – ศูนย์รวมระบบงานสุขภาพดิจิทัล</p>
+        <p class="footer-org">กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก</p>
+      </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button
+      type="button"
+      id="back-to-top"
+      class="back-to-top"
+      aria-label="กลับขึ้นด้านบน"
+      title="กลับขึ้นด้านบน"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m18 15-6-6-6 6" />
+      </svg>
+    </button>
+
+    <!-- Modal 1: Add / Edit Link -->
+    <div id="link-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="link-modal-title">เพิ่มลิงก์ระบบงาน</h2>
+          <button type="button" class="icon-btn" data-close-modal="link-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <form id="link-form" class="modal-body" novalidate>
+          <input type="hidden" id="link-id" />
+          <div class="hp-field" aria-hidden="true">
+            <label for="link-hp">Website</label>
+            <input type="text" id="link-hp" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field is-full">
+              <label class="form-label" for="link-name">ชื่อระบบ <span class="req">*</span></label>
+              <input type="text" id="link-name" class="form-input" maxlength="150" required placeholder="เช่น HDC นครนายก (คลังข้อมูลสุขภาพจังหวัด)" />
+            </div>
+
+            <div class="form-field is-full">
+              <label class="form-label" for="link-url">URL เว็บไซต์ทางการ <span class="req">*</span></label>
+              <input type="url" id="link-url" class="form-input" maxlength="500" required placeholder="https://example.moph.go.th/" />
+              <span class="form-error" id="link-url-error" hidden></span>
+              <span class="form-hint">รองรับเฉพาะ https:// หรือ http:// และตรวจสอบ URL ซ้ำอัตโนมัติ</span>
+            </div>
+
+            <div class="form-field is-full">
+              <label class="form-label" for="link-desc">คำอธิบายสั้น ๆ</label>
+              <textarea id="link-desc" class="form-textarea" maxlength="320" placeholder="อธิบายภารกิจหรือการใช้งานระบบโดยย่อ (ไม่บังคับ)"></textarea>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="link-owner">หน่วยงานเจ้าของระบบ <span class="req">*</span></label>
+              <input type="text" id="link-owner" class="form-input" list="owner-org-datalist" maxlength="150" required placeholder="เช่น สำนักสุขภาพดิจิทัล (BDH)" />
+              <datalist id="owner-org-datalist"></datalist>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="link-level">ระดับหน่วยงาน <span class="req">*</span></label>
+              <select id="link-level" class="form-select" required>
+                <option value="กระทรวง">กระทรวง</option>
+                <option value="สำนักงานปลัดกระทรวง">สำนักงานปลัดกระทรวง</option>
+                <option value="กรม">กรม</option>
+                <option value="สำนัก/กอง/ศูนย์" selected>สำนัก/กอง/ศูนย์</option>
+                <option value="หน่วยงานส่วนกลาง">หน่วยงานส่วนกลาง</option>
+                <option value="เขตสุขภาพที่ 4">เขตสุขภาพที่ 4</option>
+                <option value="จังหวัดนครนายก">จังหวัดนครนายก</option>
+                <option value="หน่วยงานภายนอกกระทรวง">หน่วยงานภายนอกกระทรวง</option>
+              </select>
+            </div>
+
+            <div class="form-field is-full">
+              <label class="form-label">หมวดภารกิจ (เลือกได้มากกว่า 1 หมวด) <span class="req">*</span></label>
+              <div id="link-topics-panel" class="checkbox-panel"></div>
+              <div class="inline-add-row">
+                <input type="text" id="quick-topic-input" class="form-input" maxlength="140" placeholder="เพิ่มหมวดภารกิจใหม่..." />
+                <button type="button" id="btn-quick-add-topic" class="btn btn-secondary">เพิ่มหมวด</button>
+              </div>
+            </div>
+
+            <div class="form-field is-full">
+              <label class="form-label">กลุ่มหน่วยงานที่เกี่ยวข้อง (เลือกได้มากกว่า 1 หน่วยงาน) <span class="req">*</span></label>
+              <div id="link-orgs-panel" class="checkbox-panel"></div>
+              <div class="inline-add-row">
+                <input type="text" id="quick-org-input" class="form-input" maxlength="140" placeholder="เพิ่มชื่อหน่วยงานใหม่..." />
+                <button type="button" id="btn-quick-add-org" class="btn btn-secondary">เพิ่มหน่วยงาน</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="link-order">ลำดับการแสดงผล</label>
+              <input type="number" id="link-order" class="form-input" min="1" max="9999" value="1" />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="link-actor">ผู้บันทึก / ปรับปรุง (ไม่บังคับ)</label>
+              <input type="text" id="link-actor" class="form-input" maxlength="80" placeholder="เจ้าหน้าที่สาธารณสุข" />
+            </div>
+
+            <div class="form-field is-full">
+              <label class="switch-row">
+                <input type="checkbox" id="link-visible" checked />
+                <span class="form-label">เปิดการแสดงผลลิงก์นี้บนหน้าเว็บไซต์</span>
+              </label>
+            </div>
+          </div>
+
+          <p class="form-error" id="link-form-error" hidden></p>
+        </form>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="link-modal">ยกเลิก</button>
+          <button type="submit" form="link-form" id="btn-save-link" class="btn btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Manage Categories & Organizations -->
+    <div id="groups-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="groups-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="groups-modal-title">จัดการหมวดภารกิจและหน่วยงาน</h2>
+          <button type="button" class="icon-btn" data-close-modal="groups-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-tabs" role="tablist">
+            <button type="button" class="mode-btn is-active" data-group-tab="topic" role="tab" aria-selected="true">หมวดภารกิจ</button>
+            <button type="button" class="mode-btn" data-group-tab="org" role="tab" aria-selected="false">หน่วยงาน</button>
+          </div>
+
+          <form id="group-form" class="form-grid" novalidate>
+            <input type="hidden" id="group-edit-id" />
+            <div class="form-field">
+              <label class="form-label" for="group-title-input" id="group-title-label">ชื่อหมวดภารกิจ <span class="req">*</span></label>
+              <input type="text" id="group-title-input" class="form-input" maxlength="140" required placeholder="ระบุชื่อ..." />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="group-subtitle-input">คำอธิบายสั้น ๆ</label>
+              <input type="text" id="group-subtitle-input" class="form-input" maxlength="220" placeholder="คำอธิบายหรือระดับหน่วยงาน" />
+            </div>
+            <div class="form-field is-full" style="flex-direction: row; justify-content: flex-end; gap: 8px;">
+              <button type="button" id="btn-cancel-group-edit" class="btn btn-secondary btn-sm" hidden>ยกเลิกแก้ไข</button>
+              <button type="submit" id="btn-save-group" class="btn btn-primary btn-sm">เพิ่มรายการ</button>
+            </div>
+          </form>
+          <p class="form-error" id="group-form-error" hidden></p>
+
+          <ul id="groups-manage-list" class="manage-list"></ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="groups-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Trash & Restore -->
+    <div id="trash-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="trash-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="trash-modal-title">ถังขยะและกู้คืนข้อมูล</h2>
+          <button type="button" class="icon-btn" data-close-modal="trash-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="form-hint" style="margin-top: 0;">รายการที่ถูกลบจะถูกจัดเก็บด้วย Soft Delete และสามารถกู้คืนกลับมาใช้งานได้ทุกเมื่อ</p>
+          <ul id="trash-list" class="manage-list"></ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="trash-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Change History / Audit Log -->
+    <div id="history-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="history-modal-title">ประวัติการเปลี่ยนแปลงข้อมูล</h2>
+          <button type="button" class="icon-btn" data-close-modal="history-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div id="backend-mode-notice" class="notice-banner" hidden></div>
+          <ul id="history-list" class="manage-list"></ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="history-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 5: Confirm Soft Delete -->
+    <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <div class="modal-dialog is-compact">
+        <div class="modal-header">
+          <h2 class="modal-title" id="confirm-modal-title">ยืนยันการย้ายลงถังขยะ</h2>
+          <button type="button" class="icon-btn" data-close-modal="confirm-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-modal-message" style="margin: 0; color: var(--ink-primary);"></p>
+          <p class="form-hint" style="margin: 8px 0 0;">ข้อมูลจะถูกย้ายไปยังถังขยะ (Soft Delete) และสามารถกู้คืนได้ภายหลัง</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">ยกเลิก</button>
+          <button type="button" id="btn-confirm-delete" class="btn btn-danger">ยืนยันการลบ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      'use strict';
+
+      /**
+       * =========================================================================
+       * การเชื่อมต่อฐานข้อมูลกลาง Google Sheets ผ่าน Google Apps Script
+       * วาง Web App URL (ลงท้ายด้วย /exec) จาก Google Apps Script ด้านล่างนี้
+       * เมื่อวาง URL แล้ว การเพิ่ม แก้ไข ลบ และกู้คืนทั้งหมดจะบันทึกลง Google Sheets
+       * และมีผลกับผู้ใช้งานทุกคนทันที (ไม่ใช้ Local Storage เป็นฐานข้อมูลหลัก)
+       * =========================================================================
+       */
+      const APPS_SCRIPT_API_URL = '';
+
+      /**
+       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 72 ระบบงานราชการที่ตรวจสอบแล้ว
+       * จะถูกนำเข้าสู่ Google Sheets อัตโนมัติครั้งแรกเมื่อฐานข้อมูลยังว่างเปล่า
+       */
+      const SEED_TOPICS = [
+        {
+          id: 'smart-hospital',
+          title: 'Smart Hospital',
+          subtitle: 'โรงพยาบาลอัจฉริยะ บริการดิจิทัล และมาตรฐานหน่วยบริการ',
+          icon: 'topic-hospital',
+          keywords: 'โรงพยาบาลอัจฉริยะ Smart Hospital Quest หมอพร้อม Refer HS4 Claim',
+          sortOrder: 1,
+          isDeleted: false,
+        },
+        {
+          id: 'telemedicine-phr',
+          title: 'Telemedicine & PHR',
+          subtitle: 'การแพทย์ทางไกล ประวัติสุขภาพส่วนบุคคล และเชื่อมโยงบริการ',
+          icon: 'topic-telemed',
+          keywords: 'การแพทย์ทางไกล Telemedicine PHR ประวัติสุขภาพส่วนบุคคล นครนายก',
+          sortOrder: 2,
+          isDeleted: false,
+        },
+        {
+          id: 'hdc-opendata',
+          title: 'HDC & Open Data',
+          subtitle: 'คลังข้อมูลด้านการแพทย์และสุขภาพ และข้อมูลเปิดภาครัฐ',
+          icon: 'topic-hdc',
+          keywords: 'HDC Health Data Center Open Data คลังข้อมูล ข้อมูลเปิด GIS',
+          sortOrder: 3,
+          isDeleted: false,
+        },
+        {
+          id: 'cybersecurity',
+          title: 'Cybersecurity, CTAM+, MISP, Backup',
+          subtitle: 'ความมั่นคงปลอดภัยไซเบอร์ การสำรองข้อมูล และศูนย์แจ้งเหตุภัยคุกคาม',
+          icon: 'topic-cyber',
+          keywords: 'Cybersecurity CTAM+ MISP Backup สำรองข้อมูล CERT ThaiCERT NCSA สกมช.',
+          sortOrder: 4,
+          isDeleted: false,
+        },
+        {
+          id: 'pdpa-dpo',
+          title: 'PDPA, DPO & ROPA',
+          subtitle: 'การคุ้มครองข้อมูลส่วนบุคคล เจ้าหน้าที่ DPO และระบบ GPPC',
+          icon: 'topic-pdpa',
+          keywords: 'PDPA DPO ROPA GPPC สคส. PDPC คุ้มครองข้อมูลส่วนบุคคล ละเมิดข้อมูล',
+          sortOrder: 5,
+          isDeleted: false,
+        },
+        {
+          id: 'digital-id-sso',
+          title: 'Provider ID, Health ID & SSO',
+          subtitle: 'ระบบพิสูจน์และยืนยันตัวตนทางดิจิทัลสำหรับบุคลากรและประชาชน',
+          icon: 'topic-id',
+          keywords: 'Provider ID Health ID MOPH ID SSO Digital ID Authen Code eGov Connect ETDA',
+          sortOrder: 6,
+          isDeleted: false,
+        },
+        {
+          id: 'digital-government',
+          title: 'Digital Government',
+          subtitle: 'รัฐบาลดิจิทัล ความพร้อมภาครัฐ และแพลตฟอร์มบริการประชาชน',
+          icon: 'topic-dgov',
+          keywords: 'Digital Government DGA DG Readiness ทางรัฐ eGov Portal รัฐบาลดิจิทัล 1212',
+          sortOrder: 7,
+          isDeleted: false,
+        },
+        {
+          id: 'smart-office',
+          title: 'Smart Office & e-Office',
+          subtitle: 'สำนักงานอิเล็กทรอนิกส์ สารบรรณดิจิทัล และระบบสื่อสารภาครัฐ',
+          icon: 'topic-office',
+          keywords: 'Smart Office e-Office e-Saraban สารบรรณอิเล็กทรอนิกส์ MyMOPH MailGoThai อีเมล',
+          sortOrder: 8,
+          isDeleted: false,
+        },
+        {
+          id: 'reporting-kpi',
+          title: 'ระบบรายงานและตัวชี้วัด',
+          subtitle: 'ตัวชี้วัดกระทรวงสาธารณสุข การตรวจราชการ รหัสหน่วยบริการ และเบิกจ่าย',
+          icon: 'topic-kpi',
+          keywords: 'Health KPI HCODE ตรวจราชการ e-Inspection OPOH One Province One Hospital e-Claim เขตสุขภาพที่ 4',
+          sortOrder: 9,
+          isDeleted: false,
+        },
+        {
+          id: 'policy-standards',
+          title: 'นโยบาย มาตรฐาน และคู่มือ',
+          subtitle: 'หน่วยงานกำหนดนโยบาย มาตรฐานธุรกรรมดิจิทัล คู่มือ และกฎหมายที่เกี่ยวข้อง',
+          icon: 'topic-policy',
+          keywords: 'นโยบาย มาตรฐาน คู่มือ มธอ. ขมธอ. กฎหมาย ราชกิจจานุเบกษา กฤษฎีกา HA สรพ.',
+          sortOrder: 10,
+          isDeleted: false,
+        },
+      ];
+
+      const SEED_ORGS = [
+        {
+          id: 'moph',
+          title: 'กระทรวงสาธารณสุข',
+          subtitle: 'ระดับกระทรวง · เว็บไซต์หลักและแพลตฟอร์มระดับกระทรวง',
+          icon: 'org-moph',
+          keywords: 'กระทรวงสาธารณสุข MOPH หมอพร้อม Claim',
+          sortOrder: 1,
+          isDeleted: false,
+        },
+        {
+          id: 'ops',
+          title: 'สำนักงานปลัดกระทรวงสาธารณสุข',
+          subtitle: 'ระดับสำนักงานปลัดกระทรวง · ระบบกลาง สป.สธ.',
+          icon: 'org-ops',
+          keywords: 'สำนักงานปลัดกระทรวงสาธารณสุข สป.สธ. OPS e-Office MyMOPH SSO PDPA',
+          sortOrder: 2,
+          isDeleted: false,
+        },
+        {
+          id: 'departments',
+          title: 'กรมต่าง ๆ ที่เกี่ยวข้อง',
+          subtitle: 'ระดับกรม · กรมการแพทย์ กรมควบคุมโรค สบส. กรมอนามัย กรมสุขภาพจิต',
+          icon: 'org-dept',
+          keywords: 'กรมการแพทย์ DMS กรมควบคุมโรค DDC กรมสนับสนุนบริการสุขภาพ สบส. HSS HS4 กรมอนามัย DOH กรมสุขภาพจิต DMH',
+          sortOrder: 3,
+          isDeleted: false,
+        },
+        {
+          id: 'bdh',
+          title: 'สำนักสุขภาพดิจิทัล (BDH)',
+          subtitle: 'สำนักงานปลัดกระทรวงสาธารณสุข · Smart Hospital, PHR, Provider ID',
+          icon: 'org-bdh',
+          keywords: 'สำนักสุขภาพดิจิทัล BDH Bureau of Digital Health Smart Hospital Telemedicine PHR Provider ID Health ID หมอพร้อม MOPH Refer',
+          sortOrder: 4,
+          isDeleted: false,
+        },
+        {
+          id: 'ict',
+          title: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)',
+          subtitle: 'สำนักงานปลัดกระทรวงสาธารณสุข · HDC, CTAM+, CERT, MISP, SSO',
+          icon: 'org-ict',
+          keywords: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร ICT ศทส. HDC Open Data CTAM+ Cybersecurity CERT MISP Backup SSO PDPA',
+          sortOrder: 5,
+          isDeleted: false,
+        },
+        {
+          id: 'spd',
+          title: 'กองยุทธศาสตร์และแผนงาน',
+          subtitle: 'สำนักงานปลัดกระทรวงสาธารณสุข · Health KPI, HCODE, GIS Health',
+          icon: 'org-spd',
+          keywords: 'กองยุทธศาสตร์และแผนงาน กยผ. SPD Health KPI HCODE GIS Health HDC Service',
+          sortOrder: 6,
+          isDeleted: false,
+        },
+        {
+          id: 'phdb',
+          title: 'กองบริหารการสาธารณสุข',
+          subtitle: 'สำนักงานปลัดกระทรวงสาธารณสุข · One Province One Hospital และระบบบริการ',
+          icon: 'org-phdb',
+          keywords: 'กองบริหารการสาธารณสุข กบรส. PHDB One Province One Hospital OPOH ระบบบริการสุขภาพ',
+          sortOrder: 7,
+          isDeleted: false,
+        },
+        {
+          id: 'central-other',
+          title: 'หน่วยงานส่วนกลางอื่น ๆ ที่เกี่ยวข้อง',
+          subtitle: 'สำนักตรวจราชการ · สปสช. · สถาบันรับรองคุณภาพสถานพยาบาล (สรพ.)',
+          icon: 'org-central',
+          keywords: 'สำนักตรวจราชการ กองตรวจราชการ e-Inspection BIE สปสช. NHSO e-Claim Authen Code สรพ. HA',
+          sortOrder: 8,
+          isDeleted: false,
+        },
+        {
+          id: 'rh4',
+          title: 'เขตสุขภาพที่ 4',
+          subtitle: 'ระดับเขตสุขภาพ · 8 จังหวัดภาคกลางตอนบนและนครนายก',
+          icon: 'org-rh4',
+          keywords: 'เขตสุขภาพที่ 4 RH4 DHES ตรวจราชการ นครนายก สระบุรี นนทบุรี ปทุมธานี อยุธยา',
+          sortOrder: 9,
+          isDeleted: false,
+        },
+        {
+          id: 'nyk',
+          title: 'สำนักงานสาธารณสุขจังหวัดนครนายก',
+          subtitle: 'ระดับจังหวัด · สสจ.นครนายก และระบบระดับจังหวัด',
+          icon: 'org-nyk',
+          keywords: 'สำนักงานสาธารณสุขจังหวัดนครนายก สสจ.นครนายก NYK HDC นครนายก Telemedicine นครนายก',
+          sortOrder: 10,
+          isDeleted: false,
+        },
+        {
+          id: 'external',
+          title: 'หน่วยงานราชการภายนอกกระทรวงสาธารณสุข',
+          subtitle: 'DGA · สคส. · สกมช. · ETDA · หน่วยงานกฎหมายและบริการกลางภาครัฐ',
+          icon: 'org-external',
+          keywords: 'DGA สพร. สคส. PDPC สกมช. NCSA ThaiCERT ETDA สพธอ. 1212 MailGoThai ราชกิจจานุเบกษา กฤษฎีกา',
+          sortOrder: 11,
+          isDeleted: false,
+        },
+      ];
+
+      const SEED_LINKS = [
+        { id: 'moph-main', name: 'เว็บไซต์กระทรวงสาธารณสุข (MOPH)', url: 'https://www.moph.go.th/', description: 'เว็บไซต์กลางกระทรวงสาธารณสุขและนโยบายสาธารณสุขแห่งชาติ', topics: ['digital-government', 'policy-standards'], orgs: ['moph'], ownerOrg: 'กระทรวงสาธารณสุข', orgLevel: 'กระทรวง' },
+        { id: 'ops-main', name: 'เว็บไซต์สำนักงานปลัดกระทรวงสาธารณสุข (สป.สธ.)', url: 'https://ops.moph.go.th/', description: 'ศูนย์รวมข่าวสาร นโยบาย และระบบงานกลาง สป.สธ.', topics: ['digital-government', 'policy-standards'], orgs: ['ops'], ownerOrg: 'สำนักงานปลัดกระทรวงสาธารณสุข', orgLevel: 'สำนักงานปลัดกระทรวง' },
+        { id: 'moph-eoffice', name: 'MOPH e-Office (สำนักงานอิเล็กทรอนิกส์ สธ.)', url: 'https://eoffice.moph.go.th/', description: 'ระบบสำนักงานอิเล็กทรอนิกส์และหนังสือราชการ สธ.', topics: ['smart-office'], orgs: ['ops'], ownerOrg: 'สำนักงานปลัดกระทรวงสาธารณสุข', orgLevel: 'สำนักงานปลัดกระทรวง' },
+        { id: 'mymoph', name: 'MyMOPH (ระบบบริการดิจิทัลบุคลากร สธ.)', url: 'https://mymoph.moph.go.th/', description: 'ศูนย์รวมบริการดิจิทัลสำหรับบุคลากรกระทรวงสาธารณสุข', topics: ['smart-office'], orgs: ['ops'], ownerOrg: 'สำนักงานปลัดกระทรวงสาธารณสุข', orgLevel: 'สำนักงานปลัดกระทรวง' },
+        { id: 'moph-claim', name: 'MOPH Claim (เชื่อมโยงข้อมูลเบิกจ่าย สธ.–สปสช.)', url: 'https://claim-nhso.moph.go.th/nhso/', description: 'ระบบเชื่อมโยงข้อมูลการเบิกจ่ายบริการสาธารณสุข', topics: ['smart-hospital', 'reporting-kpi'], orgs: ['moph', 'central-other'], ownerOrg: 'กระทรวงสาธารณสุข / สปสช.', orgLevel: 'กระทรวง' },
+        { id: 'bdh-main', name: 'เว็บไซต์สำนักสุขภาพดิจิทัล (BDH)', url: 'https://bdh.moph.go.th/', description: 'หน่วยงานหลักขับเคลื่อนยุทธศาสตร์สุขภาพดิจิทัล', topics: ['smart-hospital', 'policy-standards'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-smarthosp-quest', name: 'ระบบประเมิน Smart Hospital (Quest)', url: 'https://bdh-service.moph.go.th/smarthosp-quest/', description: 'ระบบประเมินเกณฑ์โรงพยาบาลอัจฉริยะ สป.สธ.', topics: ['smart-hospital', 'reporting-kpi'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-telemed-nyk', name: 'Telemedicine นครนายก (การแพทย์ทางไกล)', url: 'https://ckd72.moph.go.th/telemed/stats?province_code=26', description: 'สถิติและติดตามบริการการแพทย์ทางไกลจังหวัดนครนายก', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'bdh-phr-viewer', name: 'PHR Viewer (ประวัติสุขภาพส่วนบุคคล)', url: 'https://phr1.moph.go.th/phr/', description: 'ระบบเรียกดูประวัติสุขภาพส่วนบุคคลเชื่อมโยงหน่วยบริการ', topics: ['telemedicine-phr'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-provider-id', name: 'Provider ID (ยืนยันตัวตนบุคลากรทางการแพทย์)', url: 'https://provider.id.th/', description: 'ลงทะเบียนและยืนยันตัวตนดิจิทัลบุคลากรสาธารณสุข', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-health-id', name: 'Health ID / MOPH Digital ID', url: 'https://moph.id.th/login', description: 'ระบบยืนยันตัวตนดิจิทัลด้านสุขภาพสำหรับประชาชนและบุคลากร', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-account-center', name: 'MOPH Account Center', url: 'https://cvp1.moph.go.th/', description: 'ศูนย์จัดการบัญชีผู้ใช้งานระบบสุขภาพดิจิทัล', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-guideline-id', name: 'คู่มือ Digital ID (BDH)', url: 'https://bdh.moph.go.th/site/guideline_id/', description: 'แนวทางปฏิบัติและคู่มือการใช้งาน Health ID และ Provider ID', topics: ['digital-id-sso', 'policy-standards'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-mohpromt-station', name: 'หมอพร้อม Station', url: 'https://mohpromtstation.moph.go.th/', description: 'ระบบบริหารจัดการบริการหมอพร้อมสำหรับหน่วยบริการ', topics: ['smart-hospital'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'bdh-mohpromt', name: 'หมอพร้อม (MOPH)', url: 'https://mohpromt.moph.go.th/', description: 'แพลตฟอร์มบริการสุขภาพดิจิทัลกลางของกระทรวงสาธารณสุข', topics: ['smart-hospital', 'telemedicine-phr'], orgs: ['moph', 'bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'กระทรวง' },
+        { id: 'bdh-moph-refer', name: 'MOPH Refer Portal (ส่งต่อผู้ป่วยดิจิทัล)', url: 'https://moph-refer.moph.go.th/', description: 'ระบบส่งต่อผู้ป่วยอิเล็กทรอนิกส์ระหว่างโรงพยาบาล', topics: ['smart-hospital', 'telemedicine-phr'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-main', name: 'เว็บไซต์ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', url: 'https://ict.moph.go.th/th', description: 'ศูนย์กลางโครงสร้างพื้นฐานไอทีและความปลอดภัยสารสนเทศ สป.สธ.', topics: ['policy-standards'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-hdc-main', name: 'HDC ส่วนกลาง (Health Data Center)', url: 'https://hdc.moph.go.th/', description: 'ระบบคลังข้อมูลด้านการแพทย์และสุขภาพระดับประเทศ', topics: ['hdc-opendata', 'reporting-kpi'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-hdc-nyk', name: 'HDC นครนายก (คลังข้อมูลสุขภาพจังหวัด)', url: 'https://nyk.hdc.moph.go.th/', description: 'ระบบคลังข้อมูลด้านการแพทย์และสุขภาพจังหวัดนครนายก', topics: ['hdc-opendata', 'reporting-kpi'], orgs: ['ict', 'nyk'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศฯ / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'ict-opendata', name: 'HDC Open Data (ข้อมูลเปิดสาธารณสุข)', url: 'https://opendata.moph.go.th/', description: 'ชุดข้อมูลเปิดภาครัฐด้านสาธารณสุข กระทรวงสาธารณสุข', topics: ['hdc-opendata', 'digital-government'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-ctam', name: 'CTAM+ (ประเมินความมั่นคงปลอดภัยไซเบอร์ / Backup)', url: 'https://ctam.moph.go.th/login', description: 'ประเมินเกณฑ์ความมั่นคงปลอดภัยไซเบอร์และมาตรฐานสำรองข้อมูล', topics: ['cybersecurity'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-cert', name: 'MOPH-CERT (ศูนย์ประสานงานไซเบอร์สาธารณสุข)', url: 'https://cert.moph.go.th/', description: 'ศูนย์เฝ้าระวังและประสานงานเหตุการณ์ภัยคุกคามไซเบอร์ สธ.', topics: ['cybersecurity'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-cyber', name: 'MOPH Cybersecurity Portal', url: 'https://cyber.moph.go.th/', description: 'ศูนย์ข่าวสาร แนวปฏิบัติ และแจ้งเตือนภัยไซเบอร์สาธารณสุข', topics: ['cybersecurity', 'policy-standards'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-misp', name: 'MOPH MISP (แลกเปลี่ยนข่าวกรองภัยคุกคาม)', url: 'https://misp.moph.go.th/', description: 'แพลตฟอร์มแบ่งปันข้อมูลตัวบ่งชี้ภัยคุกคามไซเบอร์ (IoC)', topics: ['cybersecurity'], orgs: ['ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-sso', name: 'MOPH SSO (ระบบพิสูจน์ตัวตนกลาง สธ.)', url: 'https://sso.moph.go.th/', description: 'ระบบลงชื่อเข้าใช้ครั้งเดียวสำหรับระบบสารสนเทศ สธ.', topics: ['digital-id-sso'], orgs: ['ops', 'ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'ict-pdpa', name: 'MOPH PDPA (คุ้มครองข้อมูลส่วนบุคคล สธ.)', url: 'https://pdpa.moph.go.th/', description: 'แนวปฏิบัติและนโยบายคุ้มครองข้อมูลส่วนบุคคลกระทรวงสาธารณสุข', topics: ['pdpa-dpo', 'policy-standards'], orgs: ['ops', 'ict'], ownerOrg: 'ศูนย์เทคโนโลยีสารสนเทศและการสื่อสาร (ICT)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'spd-main', name: 'เว็บไซต์กองยุทธศาสตร์และแผนงาน (SPD)', url: 'https://spd.moph.go.th/', description: 'ยุทธศาสตร์สาธารณสุข แผนปฏิบัติราชการ และสถิติสาธารณสุข', topics: ['policy-standards'], orgs: ['spd'], ownerOrg: 'กองยุทธศาสตร์และแผนงาน', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'spd-healthkpi', name: 'Health KPI (ระบบตัวชี้วัดกระทรวงสาธารณสุข)', url: 'https://healthkpi.moph.go.th/', description: 'ติดตามผลการดำเนินงานตามตัวชี้วัดกระทรวงสาธารณสุข', topics: ['reporting-kpi'], orgs: ['spd'], ownerOrg: 'กองยุทธศาสตร์และแผนงาน', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'spd-hcode', name: 'HCODE (ระบบรหัสหน่วยบริการสุขภาพ)', url: 'https://hcode.moph.go.th/', description: 'ตรวจสอบและกำหนดรหัสมาตรฐานหน่วยบริการสุขภาพ 5 และ 9 หลัก', topics: ['reporting-kpi', 'hdc-opendata'], orgs: ['spd'], ownerOrg: 'กองยุทธศาสตร์และแผนงาน', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'spd-gishealth', name: 'GIS Health (สารสนเทศภูมิศาสตร์ด้านสุขภาพ)', url: 'https://gishealth.moph.go.th/', description: 'ระบบข้อมูลแผนที่และสารสนเทศภูมิศาสตร์หน่วยบริการสาธารณสุข', topics: ['hdc-opendata', 'reporting-kpi'], orgs: ['spd'], ownerOrg: 'กองยุทธศาสตร์และแผนงาน', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'spd-hdcservice', name: 'HDC Service (รายงานข้อมูลสุขภาพส่วนกลาง)', url: 'https://hdcservice.moph.go.th/', description: 'บริการรายงานข้อมูลสุขภาพและตัวชี้วัดระดับประเทศ', topics: ['hdc-opendata', 'reporting-kpi'], orgs: ['spd', 'ict'], ownerOrg: 'กองยุทธศาสตร์และแผนงาน / ศทส.', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'phdb-main', name: 'เว็บไซต์กองบริหารการสาธารณสุข (PHDB)', url: 'https://phdb.moph.go.th/', description: 'พัฒนาระบบบริการสุขภาพและนโยบาย One Province One Hospital', topics: ['policy-standards'], orgs: ['phdb'], ownerOrg: 'กองบริหารการสาธารณสุข', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'phdb-reportdata', name: 'ระบบรายงานข้อมูลพื้นฐานหน่วยบริการ (OPOH / ทรัพยากร)', url: 'https://it-phdb.moph.go.th/reportdata-beta/#/main', description: 'ข้อมูลพื้นฐานทรัพยากรและบริการหน่วยบริการสุขภาพ', topics: ['reporting-kpi', 'smart-hospital'], orgs: ['phdb'], ownerOrg: 'กองบริหารการสาธารณสุข', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'phdb-special', name: 'ระบบรายงานเฉพาะกิจและระบบบริการสุขภาพ', url: 'https://phdb-service.moph.go.th/APP/SPECIAL', description: 'ระบบรายงานข้อมูลเฉพาะกิจด้านบริการสาธารณสุข', topics: ['reporting-kpi'], orgs: ['phdb'], ownerOrg: 'กองบริหารการสาธารณสุข', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'dept-dms', name: 'กรมการแพทย์ (DMS)', url: 'https://www.dms.go.th/', description: 'มาตรฐานวิชาการการแพทย์และเทคโนโลยีทางการแพทย์', topics: ['policy-standards'], orgs: ['departments'], ownerOrg: 'กรมการแพทย์', orgLevel: 'กรม' },
+        { id: 'dept-ddc', name: 'กรมควบคุมโรค (DDC)', url: 'https://ddc.moph.go.th/', description: 'เฝ้าระวัง ป้องกัน และควบคุมโรคและภัยสุขภาพ', topics: ['policy-standards'], orgs: ['departments'], ownerOrg: 'กรมควบคุมโรค', orgLevel: 'กรม' },
+        { id: 'dept-hss', name: 'กรมสนับสนุนบริการสุขภาพ (สบส. / HSS)', url: 'https://hss.moph.go.th/', description: 'มาตรฐานสถานพยาบาลและระบบบริการสุขภาพ', topics: ['policy-standards'], orgs: ['departments'], ownerOrg: 'กรมสนับสนุนบริการสุขภาพ', orgLevel: 'กรม' },
+        { id: 'dept-hss-hs4', name: 'ระบบประเมินมาตรฐานระบบบริการสุขภาพ (HS4)', url: 'https://hs4.hss.moph.go.th/', description: 'ระบบประเมินมาตรฐานระบบบริการสุขภาพ 9 ด้าน', topics: ['smart-hospital', 'reporting-kpi'], orgs: ['departments'], ownerOrg: 'กรมสนับสนุนบริการสุขภาพ', orgLevel: 'กรม' },
+        { id: 'dept-doh', name: 'กรมอนามัย (DOH)', url: 'https://anamai.moph.go.th/', description: 'ส่งเสริมสุขภาพและอนามัยสิ่งแวดล้อม', topics: ['policy-standards'], orgs: ['departments'], ownerOrg: 'กรมอนามัย', orgLevel: 'กรม' },
+        { id: 'dept-dmh', name: 'กรมสุขภาพจิต (DMH)', url: 'https://www.dmh.go.th/', description: 'ระบบบริการและวิชาการด้านสุขภาพจิต', topics: ['policy-standards'], orgs: ['departments'], ownerOrg: 'กรมสุขภาพจิต', orgLevel: 'กรม' },
+        { id: 'insp-main', name: 'เว็บไซต์สำนักตรวจราชการ กระทรวงสาธารณสุข', url: 'https://inspection.moph.go.th/', description: 'แผนการตรวจราชการ ประเด็นตรวจ และรายงานผลประจำปี', topics: ['reporting-kpi', 'policy-standards'], orgs: ['central-other'], ownerOrg: 'สำนักตรวจราชการ กระทรวงสาธารณสุข', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'insp-einspect', name: 'ระบบติดตามการตรวจราชการและตัวชี้วัด (e-Inspection)', url: 'https://inspection.moph.go.th/e-inspection/', description: 'บันทึกและติดตามความก้าวหน้าตัวชี้วัดตรวจราชการ', topics: ['reporting-kpi'], orgs: ['central-other', 'rh4'], ownerOrg: 'สำนักตรวจราชการ กระทรวงสาธารณสุข', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'insp-bie', name: 'ฐานข้อมูลสำนักตรวจราชการเดิม (BIE)', url: 'https://bie.moph.go.th/', description: 'ฐานข้อมูลรายงานและเอกสารตรวจราชการย้อนหลัง', topics: ['reporting-kpi'], orgs: ['central-other'], ownerOrg: 'สำนักตรวจราชการ กระทรวงสาธารณสุข', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'nhso-main', name: 'สำนักงานหลักประกันสุขภาพแห่งชาติ (สปสช.)', url: 'https://www.nhso.go.th/', description: 'นโยบาย หลักเกณฑ์ และบริการหลักประกันสุขภาพแห่งชาติ', topics: ['policy-standards'], orgs: ['central-other'], ownerOrg: 'สำนักงานหลักประกันสุขภาพแห่งชาติ (สปสช.)', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'nhso-eclaim', name: 'ระบบเบิกจ่ายชดเชย e-Claim (สปสช.)', url: 'https://eclaim.nhso.go.th/', description: 'ระบบส่งข้อมูลเบิกจ่ายค่าบริการสาธารณสุข สปสช.', topics: ['reporting-kpi', 'smart-hospital'], orgs: ['central-other'], ownerOrg: 'สำนักงานหลักประกันสุขภาพแห่งชาติ (สปสช.)', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'nhso-authen', name: 'ระบบยืนยันตัวตนรับบริการ (Authen Code สปสช.)', url: 'https://authenservice.nhso.go.th/authencode/#/login', description: 'ออกรหัสยืนยันตัวตนรับบริการสาธารณสุข', topics: ['digital-id-sso', 'smart-hospital'], orgs: ['central-other'], ownerOrg: 'สำนักงานหลักประกันสุขภาพแห่งชาติ (สปสช.)', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'ha-main', name: 'สถาบันรับรองคุณภาพสถานพยาบาล (สรพ. / HA)', url: 'https://www.ha.or.th/', description: 'มาตรฐานและการรับรองคุณภาพสถานพยาบาล (HA)', topics: ['policy-standards', 'smart-hospital'], orgs: ['central-other'], ownerOrg: 'สถาบันรับรองคุณภาพสถานพยาบาล (สรพ.)', orgLevel: 'หน่วยงานส่วนกลาง' },
+        { id: 'rh4-main', name: 'เว็บไซต์สำนักงานเขตสุขภาพที่ 4', url: 'https://rh4.moph.go.th/', description: 'ศูนย์ประสานงานและนโยบายระดับเขตสุขภาพที่ 4', topics: ['policy-standards'], orgs: ['rh4'], ownerOrg: 'สำนักงานเขตสุขภาพที่ 4', orgLevel: 'เขตสุขภาพที่ 4' },
+        { id: 'rh4-dhes', name: 'ข้อมูลภาพรวมและตัวชี้วัดเขตสุขภาพที่ 4 (DHES)', url: 'https://dhes.moph.go.th/region4/', description: 'ข้อมูลภาพรวมเขตสุขภาพที่ 4 ครอบคลุม 8 จังหวัด', topics: ['reporting-kpi'], orgs: ['rh4'], ownerOrg: 'เขตสุขภาพที่ 4 / กองเศรษฐกิจสุขภาพฯ', orgLevel: 'เขตสุขภาพที่ 4' },
+        { id: 'nyk-main', name: 'เว็บไซต์สำนักงานสาธารณสุขจังหวัดนครนายก (สสจ.นครนายก)', url: 'https://nyk.moph.go.th/', description: 'เว็บไซต์หลักและบริการสารสนเทศ สสจ.นครนายก', topics: ['smart-office', 'policy-standards'], orgs: ['nyk'], ownerOrg: 'สำนักงานสาธารณสุขจังหวัดนครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'dga-main', name: 'เว็บไซต์สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', url: 'https://www.dga.or.th/', description: 'นโยบาย มาตรฐาน และบริการกลางรัฐบาลดิจิทัล', topics: ['digital-government', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-dg-readiness', name: 'Digital Government Readiness Survey (DGA)', url: 'https://www.dga.or.th/policy-standard/policy-regulation/dg-readiness-survey/', description: 'การสำรวจระดับความพร้อมรัฐบาลดิจิทัลของหน่วยงานภาครัฐ', topics: ['digital-government', 'reporting-kpi'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-opendata', name: 'Open Data (ศูนย์กลางข้อมูลเปิดภาครัฐ)', url: 'https://data.go.th/', description: 'ศูนย์กลางเผยแพร่และเชื่อมโยงชุดข้อมูลเปิดภาครัฐ', topics: ['hdc-opendata', 'digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-esaraban', name: 'e-Saraban (ระบบสารบรรณอิเล็กทรอนิกส์ / Smart Office)', url: 'https://saraban.egov.go.th/', description: 'ระบบสารบรรณอิเล็กทรอนิกส์กลางสำหรับหน่วยงานภาครัฐ', topics: ['smart-office', 'digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-connect', name: 'DGA Digital ID (eGov Connect)', url: 'https://connect.egov.go.th/', description: 'ระบบพิสูจน์และยืนยันตัวตนทางดิจิทัลภาครัฐ', topics: ['digital-id-sso', 'digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-thangrat', name: 'แพลตฟอร์มทางรัฐ (Citizen Portal)', url: 'https://czp.dga.or.th/cportal/sdk/landing/index.html', description: 'ศูนย์รวมบริการภาครัฐสำหรับประชาชนผ่านทางรัฐ', topics: ['digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'dga-egov', name: 'ศูนย์กลางบริการภาครัฐ (eGov Portal)', url: 'https://www.egov.go.th/', description: 'ศูนย์กลางข้อมูลและบริการอิเล็กทรอนิกส์ภาครัฐ', topics: ['digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'gov-mail', name: 'MailGoThai (ระบบอีเมลกลางภาครัฐ)', url: 'https://mail.go.th/', description: 'ระบบไปรษณีย์อิเล็กทรอนิกส์กลางเพื่อการสื่อสารภาครัฐ', topics: ['smart-office'], orgs: ['external'], ownerOrg: 'ระบบสื่อสารกลางภาครัฐ (ดีอี / NT)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'pdpc-main', name: 'เว็บไซต์สำนักงาน สคส. (PDPA / แจ้งข้อมูล DPO)', url: 'https://www.pdpc.or.th/', description: 'ประกาศ กฎหมายลูก แจ้งข้อมูล DPO และคำปรึกษา PDPA', topics: ['pdpa-dpo', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'pdpc-gppc-gov', name: 'ระบบ GPPC ภาครัฐ (ROPA & บริหารจัดการ PDPA)', url: 'https://gppc-gov.pdpc.or.th/', description: 'แพลตฟอร์มจัดทำ ROPA และการปฏิบัติตาม PDPA สำหรับภาครัฐ', topics: ['pdpa-dpo'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'pdpc-gppc', name: 'แพลตฟอร์ม GPPC (ศูนย์กลางบริการและแจ้งเหตุละเมิด)', url: 'https://gppc.pdpc.or.th/', description: 'ศูนย์กลางระบบบริการและแจ้งเหตุละเมิดข้อมูลส่วนบุคคล', topics: ['pdpa-dpo'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'ncsa-main', name: 'เว็บไซต์ สกมช. (มาตรฐานและแนวปฏิบัติ Cybersecurity)', url: 'https://www.ncsa.or.th/', description: 'ประกาศมาตรฐานความมั่นคงปลอดภัยไซเบอร์ระดับชาติและ CII', topics: ['cybersecurity', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'ncsa-thaicert', name: 'ThaiCERT (ศูนย์ประสานงานและแจ้งเตือนภัยคุกคาม)', url: 'https://www.thaicert.or.th/', description: 'ติดตามข่าวสาร ช่องโหว่ และการแจ้งเตือนภัยไซเบอร์', topics: ['cybersecurity'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'ncsa-thaicert-report', name: 'ช่องทางแจ้งเหตุภัยคุกคามไซเบอร์ (ThaiCERT)', url: 'https://www.thaicert.or.th/contact-us/', description: 'ช่องทางแจ้งเหตุและประสานงานภัยคุกคามไซเบอร์ตลอด 24 ชม.', topics: ['cybersecurity'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'ncsa-ncsec', name: 'NCSA MOOC / NCSEC (ศูนย์ความเป็นเลิศไซเบอร์)', url: 'https://ncsec.ncsa.or.th/', description: 'แพลตฟอร์มเรียนรู้ออนไลน์ด้านความมั่นคงปลอดภัยไซเบอร์', topics: ['cybersecurity'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'ncsa-thnca', name: 'สถาบันวิชาการความมั่นคงปลอดภัยไซเบอร์ (THNCA)', url: 'https://www.thnca.or.th/', description: 'พัฒนาทักษะและอบรมบุคลากรด้านไซเบอร์ภาครัฐ', topics: ['cybersecurity'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการการรักษาความมั่นคงปลอดภัยไซเบอร์แห่งชาติ (สกมช.)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'etda-main', name: 'เว็บไซต์ ETDA (Digital ID & ธุรกรรมทางอิเล็กทรอนิกส์)', url: 'https://www.etda.or.th/', description: 'ส่งเสริมและกำกับดูแลธุรกรรมทางอิเล็กทรอนิกส์และ Digital ID', topics: ['digital-id-sso', 'digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนาธุรกรรมทางอิเล็กทรอนิกส์ (ETDA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'etda-standard', name: 'ศูนย์รวมมาตรฐานธุรกรรมอิเล็กทรอนิกส์ (ETDA Standard)', url: 'https://standard.etda.or.th/', description: 'คลังมาตรฐานธุรกรรมทางอิเล็กทรอนิกส์และลายมือชื่อดิจิทัล', topics: ['policy-standards', 'digital-id-sso'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนาธุรกรรมทางอิเล็กทรอนิกส์ (ETDA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'etda-standard-page', name: 'ข้อเสนอแนะมาตรฐาน มธอ. / ขมธอ. (Digital ID)', url: 'https://www.etda.or.th/th/Our-Service/Standard.aspx', description: 'ข้อเสนอแนะมาตรฐาน IAL/AAL และการพิสูจน์ยืนยันตัวตน', topics: ['policy-standards', 'digital-id-sso'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนาธุรกรรมทางอิเล็กทรอนิกส์ (ETDA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'etda-1212', name: 'ศูนย์ช่วยเหลือและจัดการปัญหาออนไลน์ (1212 ETDA)', url: 'https://1212.etda.or.th/', description: 'รับแจ้งเรื่องร้องเรียนและให้คำปรึกษาปัญหาออนไลน์', topics: ['digital-government', 'cybersecurity'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนาธุรกรรมทางอิเล็กทรอนิกส์ (ETDA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'gov-ratchakitcha', name: 'ราชกิจจานุเบกษา (กฎหมายและประกาศราชการ)', url: 'https://ratchakitcha.soc.go.th/', description: 'สืบค้นพระราชบัญญัติ ประกาศ และระเบียบราชการ', topics: ['pdpa-dpo', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักเลขาธิการคณะรัฐมนตรี', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+        { id: 'gov-krisdika', name: 'สำนักงานคณะกรรมการกฤษฎีกา (ฐานข้อมูลกฎหมาย)', url: 'https://www.krisdika.go.th/', description: 'ระบบค้นหากฎหมายและคำวินิจฉัยของคณะกรรมการกฤษฎีกา', topics: ['pdpa-dpo', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักงานคณะกรรมการกฤษฎีกา', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
+      ].map(function (item, idx) {
+        return Object.assign({}, item, {
+          visible: true,
+          sortOrder: idx + 1,
+          isDeleted: false,
+          createdAt: '2026-12-04T09:00:00.000Z',
+          updatedAt: '2026-12-04T09:00:00.000Z',
+          deletedAt: '',
+        });
+      });
+
+      const GROUP_EMBLEMS = {
+        'topic-hospital': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 32h24"/><path d="M11 32V13l9-5 9 5v19"/><path d="M20 14v8"/><path d="M16 18h8"/></svg>',
+        'topic-telemed': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="26" height="17" rx="2.5"/><path d="M15 31h10"/><path d="M20 26v5"/><path d="M14 17.5h3l1.5-3.5 2.5 7 1.8-3.5H26"/></svg>',
+        'topic-hdc': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="20" cy="11" rx="11" ry="4"/><path d="M9 11v9c0 2.2 4.9 4 11 4s11-1.8 11-4v-9"/><path d="M9 20v9c0 2.2 4.9 4 11 4s11-1.8 11-4v-9"/></svg>',
+        'topic-cyber': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 10.5v8.5c0 6.5 4.8 11.4 11 13.5 6.2-2.1 11-7 11-13.5v-8.5L20 6Z"/><path d="m15.5 20 3 3 6-6"/></svg>',
+        'topic-pdpa': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="18" width="20" height="14" rx="2.5"/><path d="M14.5 18v-4.5a5.5 5.5 0 0 1 11 0V18"/><circle cx="20" cy="25" r="1.5" fill="currentColor" stroke="none"/></svg>',
+        'topic-id': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="10" width="26" height="20" rx="2.5"/><circle cx="15.5" cy="18.5" r="2.7"/><path d="M11.5 25.5a4.5 4.5 0 0 1 8 0"/><path d="M23.5 17h5.5"/><path d="M23.5 22h5.5"/></svg>',
+        'topic-dgov': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 31h24"/><path d="M10 17h20L20 9l-10 8Z"/><path d="M13 17v14"/><path d="M20 17v14"/><path d="M27 17v14"/></svg>',
+        'topic-office': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 8H12a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V15l-7-7Z"/><path d="M23 8v7h7"/><path d="M15 21h10"/><path d="M15 26h7"/></svg>',
+        'topic-kpi': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="24" height="24" rx="2.5"/><path d="M14 26v-6"/><path d="M20 26V14"/><path d="M26 26v-9"/></svg>',
+        'topic-policy': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 30.5A3.5 3.5 0 0 1 13.5 27H30"/><path d="M13.5 8H30v24H13.5A3.5 3.5 0 0 1 10 28.5v-17A3.5 3.5 0 0 1 13.5 8Z"/><path d="M16 15h9"/><path d="M16 20h6"/></svg>',
+        'org-moph': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="20" cy="14" r="8.5" stroke-width="1.6"/><path d="M20 9.5v9M15.5 14h9" stroke-width="2" stroke-linecap="round"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8" font-weight="700">สธ.</text></svg>',
+        'org-ops': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8 22h24M10 12h20l-10-6-10 6Z" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 12v10M20 12v10M26.5 12v10" stroke-width="1.6" stroke-linecap="round"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="7.6" font-weight="700">สป.สธ.</text></svg>',
+        'org-dept': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2" stroke-width="1.6"/><rect x="22" y="7" width="11" height="11" rx="2" stroke-width="1.6"/><path d="M18 12.5h4" stroke-width="1.6"/><text x="20" y="32.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8.2" font-weight="700">กรม</text></svg>',
+        'org-bdh': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 10.5v9M15.5 15h9" stroke-width="2.1" stroke-linecap="round"/><text x="20" y="30.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8.2" font-weight="700" letter-spacing="0.4">BDH</text></svg>',
+        'org-ict': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><rect x="6" y="5" width="28" height="7" rx="2" stroke-width="1.6"/><rect x="6" y="14.5" width="28" height="7" rx="2" stroke-width="1.6"/><circle cx="11" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.2" fill="currentColor" stroke="none"/><path d="M16 8.5h13M16 18h13" stroke-width="1.5" stroke-linecap="round"/><text x="20" y="33.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8.5" font-weight="700" letter-spacing="0.6">ICT</text></svg>',
+        'org-spd': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 22.5h26" stroke-width="1.6" stroke-linecap="round"/><rect x="9.5" y="14.5" width="4.5" height="8" rx="1" stroke-width="1.5"/><rect x="17.75" y="10" width="4.5" height="12.5" rx="1" stroke-width="1.5"/><rect x="26" y="6" width="4.5" height="16.5" rx="1" stroke-width="1.5"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8.2" font-weight="700" letter-spacing="0.4">SPD</text></svg>',
+        'org-phdb': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 22.5h26M10 22.5V9.5l10-4.5 10 4.5v13" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 11v6.5M16.75 14.25h6.5" stroke-width="1.9" stroke-linecap="round"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="7.6" font-weight="700">กบรส.</text></svg>',
+        'org-central': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="20" cy="14" r="8.5" stroke-width="1.6"/><path d="m16.3 14.1 2.4 2.5 5.2-5.2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="7.4" font-weight="700">ส่วนกลาง</text></svg>',
+        'org-rh4': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 5.5c5 0 8.5 3.6 8.5 8.1 0 5.4-8.5 11.4-8.5 11.4s-8.5-6-8.5-11.4c0-4.5 3.5-8.1 8.5-8.1Z" stroke-width="1.6" stroke-linejoin="round"/><circle cx="20" cy="13.5" r="2.6" stroke-width="1.5"/><text x="20" y="35" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8" font-weight="700">เขต 4</text></svg>',
+        'org-nyk': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 5 9 9.5v6.5c0 4.8 4.4 8.2 11 9.5 6.6-1.3 11-4.7 11-9.5V9.5L20 5Z" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 11v7M16.5 14.5h7" stroke-width="1.9" stroke-linecap="round"/><text x="20" y="35" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="8.2" font-weight="700" letter-spacing="0.4">NYK</text></svg>',
+        'org-external': '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="20" cy="14" r="8.5" stroke-width="1.6"/><ellipse cx="20" cy="14" rx="4" ry="8.5" stroke-width="1.4"/><path d="M11.8 14h16.4" stroke-width="1.4"/><text x="20" y="34" text-anchor="middle" fill="currentColor" stroke="none" font-family="Prompt, sans-serif" font-size="7.6" font-weight="700">ภาครัฐ</text></svg>',
+      };
+
+      const ICONS = {
+        ext: '<svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+        edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+        up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
+        down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+        eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+        eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+      };
+
+      const VIEW_MODE_KEY = 'dhlc_view_mode_pref';
+
+      // Application State (In-memory synced with Google Sheets via Apps Script; NOT stored in localStorage)
+      const state = {
+        links: SEED_LINKS.map(function (x) { return Object.assign({}, x, { topics: x.topics.slice(), orgs: x.orgs.slice() }); }),
+        topics: SEED_TOPICS.map(function (x) { return Object.assign({}, x); }),
+        orgs: SEED_ORGS.map(function (x) { return Object.assign({}, x); }),
+        auditLogs: [
+          {
+            id: 'log-init',
+            timestamp: '2026-12-04T09:00:00.000Z',
+            action: 'ตั้งค่าข้อมูลตั้งต้น',
+            entityType: 'system',
+            entityId: 'seed',
+            entityName: 'ชุดข้อมูลระบบงานสุขภาพดิจิทัล',
+            detail: 'โหลดข้อมูลระบบงานราชการตั้งต้น 72 รายการ',
+            actor: 'กลุ่มงานสุขภาพดิจิทัล สสจ.นครนายก',
+          },
+        ],
+        lastUpdated: '2026-12-04T09:00:00.000Z',
+        viewMode: loadSavedViewMode(),
+        showHidden: false,
+        groupManageTab: 'topic',
+        isSaving: false,
+        lastSubmitAt: 0,
+        clientToken: createSessionToken(),
+        pendingConfirmFn: null,
+        connectedBackend: Boolean(APPS_SCRIPT_API_URL && APPS_SCRIPT_API_URL.trim()),
+      };
+
+      // DOM References
+      const gridEl = document.getElementById('directory-grid');
+      const totalGroupsEl = document.getElementById('total-groups');
+      const totalGroupsLabelEl = document.getElementById('total-groups-label');
+      const totalLinksEl = document.getElementById('total-links');
+      const lastUpdatedEl = document.getElementById('last-updated-text');
+      const searchInputEl = document.getElementById('search-input');
+      const searchClearEl = document.getElementById('search-clear');
+      const searchKbdEl = document.getElementById('search-kbd');
+      const searchMetaEl = document.getElementById('search-meta');
+      const toggleShowHiddenEl = document.getElementById('toggle-show-hidden');
+      const trashBtnLabelEl = document.getElementById('trash-btn-label');
+      const emptyStateEl = document.getElementById('empty-state');
+      const emptyDescEl = document.getElementById('empty-desc');
+      const emptyResetEl = document.getElementById('empty-reset');
+      const backToTopEl = document.getElementById('back-to-top');
+      const modeButtons = Array.from(document.querySelectorAll('.mode-btn[data-mode]'));
+      const toastStackEl = document.getElementById('toast-stack');
+
+      // Link Modal DOM
+      const linkFormEl = document.getElementById('link-form');
+      const linkModalTitleEl = document.getElementById('link-modal-title');
+      const linkIdEl = document.getElementById('link-id');
+      const linkHpEl = document.getElementById('link-hp');
+      const linkNameEl = document.getElementById('link-name');
+      const linkUrlEl = document.getElementById('link-url');
+      const linkUrlErrorEl = document.getElementById('link-url-error');
+      const linkDescEl = document.getElementById('link-desc');
+      const linkOwnerEl = document.getElementById('link-owner');
+      const ownerDatalistEl = document.getElementById('owner-org-datalist');
+      const linkLevelEl = document.getElementById('link-level');
+      const linkTopicsPanelEl = document.getElementById('link-topics-panel');
+      const linkOrgsPanelEl = document.getElementById('link-orgs-panel');
+      const quickTopicInputEl = document.getElementById('quick-topic-input');
+      const quickOrgInputEl = document.getElementById('quick-org-input');
+      const linkOrderEl = document.getElementById('link-order');
+      const linkActorEl = document.getElementById('link-actor');
+      const linkVisibleEl = document.getElementById('link-visible');
+      const linkFormErrorEl = document.getElementById('link-form-error');
+      const btnSaveLinkEl = document.getElementById('btn-save-link');
+
+      // Groups Modal DOM
+      const groupTabButtons = Array.from(document.querySelectorAll('[data-group-tab]'));
+      const groupFormEl = document.getElementById('group-form');
+      const groupEditIdEl = document.getElementById('group-edit-id');
+      const groupTitleLabelEl = document.getElementById('group-title-label');
+      const groupTitleInputEl = document.getElementById('group-title-input');
+      const groupSubtitleInputEl = document.getElementById('group-subtitle-input');
+      const btnSaveGroupEl = document.getElementById('btn-save-group');
+      const btnCancelGroupEditEl = document.getElementById('btn-cancel-group-edit');
+      const groupFormErrorEl = document.getElementById('group-form-error');
+      const groupsManageListEl = document.getElementById('groups-manage-list');
+
+      // Trash, History & Confirm DOM
+      const trashListEl = document.getElementById('trash-list');
+      const historyListEl = document.getElementById('history-list');
+      const backendModeNoticeEl = document.getElementById('backend-mode-notice');
+      const confirmMessageEl = document.getElementById('confirm-modal-message');
+      const btnConfirmDeleteEl = document.getElementById('btn-confirm-delete');
+
+      /* =========================================================================
+       * Utility, Security & Formatting Helpers
+       * ======================================================================= */
+
+      function createSessionToken() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+        }
+        return 'tok' + Math.random().toString(36).slice(2, 12);
+      }
+
+      function loadSavedViewMode() {
+        try {
+          const val = window.localStorage.getItem(VIEW_MODE_KEY);
+          if (val === 'by-topic' || val === 'by-org') return val;
+        } catch (_) {}
+        return 'by-topic';
+      }
+
+      function saveViewMode(mode) {
+        try {
+          window.localStorage.setItem(VIEW_MODE_KEY, mode);
+        } catch (_) {}
+      }
+
+      function sanitizeInputText(str, maxLen) {
+        return String(str || '')
+          .replace(/[\u0000-\u001F\u007F]/g, ' ')
+          .replace(/[<>]/g, '')
+          .trim()
+          .slice(0, maxLen || 300);
+      }
+
+      function canonicalUrlKey(url) {
+        return String(url || '')
+          .trim()
+          .toLowerCase()
+          .replace(/\/+$/, '');
+      }
+
+      function validateSafeUrl(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!url) return { valid: false, error: 'กรุณาระบุ URL เว็บไซต์' };
+        if (url.length > 500) return { valid: false, error: 'URL ยาวเกิน 500 ตัวอักษร' };
+        if (/[\s<>'"`\\]/.test(url)) return { valid: false, error: 'URL มีอักขระที่ไม่ปลอดภัย' };
+
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch (_) {
+          return { valid: false, error: 'รูปแบบ URL ไม่ถูกต้อง (ต้องขึ้นต้นด้วย https:// หรือ http://)' };
+        }
+
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          return { valid: false, error: 'อนุญาตเฉพาะลิงก์ https:// หรือ http:// เท่านั้น' };
+        }
+        if (parsed.username || parsed.password) {
+          return { valid: false, error: 'ไม่อนุญาตให้ฝังชื่อผู้ใช้หรือรหัสผ่านใน URL' };
+        }
+
+        const host = parsed.hostname.toLowerCase();
+        const blockedHost = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[::1\]|172\.(1[6-9]|2\d|3[01])\.)/i;
+        if (blockedHost.test(host) || host.indexOf('.') === -1) {
+          return { valid: false, error: 'ไม่อนุญาตให้บันทึก IP ภายในหรือโดเมนที่ไม่ถูกต้อง' };
+        }
+
+        return { valid: true, url: url };
+      }
+
+      function findDuplicateUrl(url, excludeId) {
+        const targetKey = canonicalUrlKey(url);
+        return state.links.find(function (item) {
+          return !item.isDeleted && item.id !== excludeId && canonicalUrlKey(item.url) === targetKey;
+        });
+      }
+
+      function formatThaiDateTime(isoString) {
+        if (!isoString) return '-';
+        const d = new Date(isoString);
+        if (Number.isNaN(d.getTime())) return '-';
+        try {
+          return new Intl.DateTimeFormat('th-TH', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(d);
+        } catch (_) {
+          return d.toLocaleString('th-TH');
+        }
+      }
+
+      function showToast(message, isError) {
+        const el = document.createElement('div');
+        el.className = 'toast-item' + (isError ? ' is-error' : '');
+        el.textContent = message;
+        toastStackEl.appendChild(el);
+        setTimeout(function () {
+          el.remove();
+        }, 3600);
+      }
+
+      function createHighlightedText(text, query) {
+        const fragment = document.createDocumentFragment();
+        const safeText = String(text || '');
+        if (!query) {
+          fragment.appendChild(document.createTextNode(safeText));
+          return fragment;
+        }
+        const lowerText = safeText.toLowerCase();
+        const lowerQuery = query.toLowerCase();
+        let startIndex = 0;
+        let matchIndex = lowerText.indexOf(lowerQuery, startIndex);
+
+        if (matchIndex === -1) {
+          fragment.appendChild(document.createTextNode(safeText));
+          return fragment;
+        }
+
+        while (matchIndex !== -1) {
+          if (matchIndex > startIndex) {
+            fragment.appendChild(document.createTextNode(safeText.slice(startIndex, matchIndex)));
+          }
+          const mark = document.createElement('mark');
+          mark.className = 'search-match';
+          mark.textContent = safeText.slice(matchIndex, matchIndex + query.length);
+          fragment.appendChild(mark);
+
+          startIndex = matchIndex + query.length;
+          matchIndex = lowerText.indexOf(lowerQuery, startIndex);
+        }
+
+        if (startIndex < safeText.length) {
+          fragment.appendChild(document.createTextNode(safeText.slice(startIndex)));
+        }
+        return fragment;
+      }
+
+      /* =========================================================================
+       * Google Apps Script API Layer (with In-Memory Fallback for Unconfigured Preview)
+       * ======================================================================= */
+
+      function applyServerData(data) {
+        if (!data) return;
+        if (Array.isArray(data.links)) state.links = data.links;
+        if (Array.isArray(data.topics)) state.topics = data.topics;
+        if (Array.isArray(data.orgs)) state.orgs = data.orgs;
+        if (Array.isArray(data.auditLogs)) state.auditLogs = data.auditLogs;
+        if (data.lastUpdated) state.lastUpdated = data.lastUpdated;
+      }
+
+      async function loadFromBackend() {
+        if (!state.connectedBackend) return;
+        try {
+          const resp = await fetch(APPS_SCRIPT_API_URL + '?t=' + Date.now(), {
+            method: 'GET',
+            redirect: 'follow',
+          });
+          const json = await resp.json();
+          if (!json.ok) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
+
+          const isEmptySheet =
+            (!json.data.links || json.data.links.length === 0) &&
+            (!json.data.topics || json.data.topics.length === 0);
+
+          if (isEmptySheet) {
+            await sendMutation({
+              action: 'bootstrap_seed',
+              topics: SEED_TOPICS,
+              orgs: SEED_ORGS,
+              links: SEED_LINKS,
+              actor: 'ระบบตั้งค่าเริ่มต้น',
+            }, true);
+            showToast('นำเข้าข้อมูลตั้งต้นลง Google Sheets เรียบร้อยแล้ว');
+          } else {
+            applyServerData(json.data);
+            renderAll();
+          }
+        } catch (err) {
+          showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้: ' + err.message, true);
+        }
+      }
+
+      async function sendMutation(payload, bypassCooldown) {
+        const now = Date.now();
+        if (!bypassCooldown && now - state.lastSubmitAt < 750) {
+          showToast('กรุณารอสักครู่ก่อนส่งคำขอถัดไป', true);
+          return false;
+        }
+        if (state.isSaving) return false;
+
+        state.isSaving = true;
+        state.lastSubmitAt = now;
+
+        try {
+          if (state.connectedBackend) {
+            const body = Object.assign({}, payload, {
+              clientToken: state.clientToken,
+              honeypot: linkHpEl ? linkHpEl.value : '',
+            });
+            const resp = await fetch(APPS_SCRIPT_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(body),
+              redirect: 'follow',
+            });
+            const json = await resp.json();
+            if (!json.ok) {
+              throw new Error(json.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+            }
+            applyServerData(json.data);
+            renderAll();
+            if (json.message) showToast(json.message);
+            return true;
+          }
+
+          // โหมดทดสอบหน้าเว็บก่อนตั้งค่า APPS_SCRIPT_API_URL (ทำงานในหน่วยความจำเท่านั้น ไม่เก็บใน LocalStorage)
+          const msg = applyLocalSimulation(payload);
+          renderAll();
+          if (msg) showToast(msg);
+          return true;
+        } catch (err) {
+          showToast(err.message || 'ไม่สามารถบันทึกข้อมูลได้', true);
+          return false;
+        } finally {
+          state.isSaving = false;
+        }
+      }
+
+      function applyLocalSimulation(payload) {
+        const nowIso = new Date().toISOString();
+        const actor = sanitizeInputText(payload.actor || 'เจ้าหน้าที่สาธารณสุข', 80) || 'เจ้าหน้าที่สาธารณสุข';
+        const action = payload.action;
+
+        function pushAudit(act, entityType, entityId, entityName, detail) {
+          state.auditLogs.unshift({
+            id: 'log-' + Math.random().toString(36).slice(2, 9),
+            timestamp: nowIso,
+            action: act,
+            entityType: entityType,
+            entityId: entityId,
+            entityName: entityName,
+            detail: detail,
+            actor: actor,
+          });
+          state.lastUpdated = nowIso;
+        }
+
+        if (action === 'create_link') {
+          const item = payload.item;
+          const dup = findDuplicateUrl(item.url, '');
+          if (dup) throw new Error('URL นี้มีอยู่ในระบบแล้ว (' + dup.name + ')');
+          const id = 'lnk-' + Math.random().toString(36).slice(2, 9);
+          state.links.push({
+            id: id,
+            name: item.name,
+            url: item.url,
+            description: item.description || '',
+            topics: item.topics.slice(),
+            orgs: item.orgs.slice(),
+            ownerOrg: item.ownerOrg,
+            orgLevel: item.orgLevel,
+            visible: item.visible !== false,
+            sortOrder: Number(item.sortOrder) || state.links.length + 1,
+            isDeleted: false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            deletedAt: '',
+          });
+          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
+          pushAudit('เพิ่มลิงก์', 'link', id, item.name, 'เพิ่มระบบใหม่ (' + item.ownerOrg + ')');
+          return 'เพิ่มลิงก์เรียบร้อยแล้ว';
+        }
+
+        if (action === 'update_link') {
+          const item = payload.item;
+          const dup = findDuplicateUrl(item.url, item.id);
+          if (dup) throw new Error('URL ซ้ำกับรายการที่มีอยู่แล้ว (' + dup.name + ')');
+          const target = state.links.find(function (l) { return l.id === item.id; });
+          if (!target) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+          Object.assign(target, {
+            name: item.name,
+            url: item.url,
+            description: item.description || '',
+            topics: item.topics.slice(),
+            orgs: item.orgs.slice(),
+            ownerOrg: item.ownerOrg,
+            orgLevel: item.orgLevel,
+            visible: item.visible !== false,
+            sortOrder: Number(item.sortOrder) || target.sortOrder,
+            updatedAt: nowIso,
+          });
+          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
+          pushAudit('แก้ไขลิงก์', 'link', target.id, target.name, 'ปรับปรุงข้อมูลระบบงาน');
+          return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
+        }
+
+        if (action === 'toggle_link_visibility') {
+          const target = state.links.find(function (l) { return l.id === payload.id; });
+          if (!target) throw new Error('ไม่พบรายการลิงก์');
+          target.visible = Boolean(payload.visible);
+          target.updatedAt = nowIso;
+          pushAudit(target.visible ? 'เปิดการแสดงลิงก์' : 'ปิดการแสดงลิงก์', 'link', target.id, target.name, target.visible ? 'เปลี่ยนสถานะเป็นแสดงผล' : 'เปลี่ยนสถานะเป็นซ่อนชั่วคราว');
+          return target.visible ? 'เปิดการแสดงลิงก์แล้ว' : 'ปิดการแสดงลิงก์แล้ว';
+        }
+
+        if (action === 'soft_delete_link') {
+          const target = state.links.find(function (l) { return l.id === payload.id; });
+          if (!target) throw new Error('ไม่พบรายการที่ต้องการลบ');
+          target.isDeleted = true;
+          target.deletedAt = nowIso;
+          target.updatedAt = nowIso;
+          pushAudit('ย้ายลงถังขยะ', 'link', target.id, target.name, 'Soft Delete (สามารถกู้คืนได้)');
+          return 'ย้ายรายการลงถังขยะเรียบร้อยแล้ว';
+        }
+
+        if (action === 'restore_link') {
+          const target = state.links.find(function (l) { return l.id === payload.id; });
+          if (!target) throw new Error('ไม่พบรายการในถังขยะ');
+          const dup = findDuplicateUrl(target.url, target.id);
+          if (dup) throw new Error('ไม่สามารถกู้คืนได้ เนื่องจากมี URL นี้อยู่ในระบบแล้ว');
+          target.isDeleted = false;
+          target.deletedAt = '';
+          target.updatedAt = nowIso;
+          pushAudit('กู้คืนรายการ', 'link', target.id, target.name, 'กู้คืนจากถังขยะ');
+          return 'กู้คืนรายการเรียบร้อยแล้ว';
+        }
+
+        if (action === 'reorder_links') {
+          const map = {};
+          payload.order.forEach(function (id, idx) { map[id] = idx + 1; });
+          state.links.forEach(function (l) {
+            if (map[l.id]) {
+              l.sortOrder = map[l.id];
+              l.updatedAt = nowIso;
+            }
+          });
+          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
+          pushAudit('จัดลำดับลิงก์', 'link', 'reorder', 'รายการระบบงาน', 'ปรับลำดับการแสดงผล');
+          return 'ปรับลำดับการแสดงผลแล้ว';
+        }
+
+        if (action === 'create_topic' || action === 'create_org') {
+          const isTopic = action === 'create_topic';
+          const list = isTopic ? state.topics : state.orgs;
+          const title = payload.item.title;
+          const dup = list.find(function (g) { return !g.isDeleted && g.title.toLowerCase() === title.toLowerCase(); });
+          if (dup) throw new Error('มีชื่อนี้อยู่ในระบบแล้ว');
+          const id = (isTopic ? 'topic-' : 'org-') + Math.random().toString(36).slice(2, 8);
+          list.push({
+            id: id,
+            title: title,
+            subtitle: payload.item.subtitle || '',
+            icon: isTopic ? 'topic-hospital' : 'org-external',
+            keywords: title + ' ' + (payload.item.subtitle || ''),
+            sortOrder: list.length + 1,
+            isDeleted: false,
+            updatedAt: nowIso,
+            deletedAt: '',
+          });
+          pushAudit(isTopic ? 'เพิ่มหมวดภารกิจ' : 'เพิ่มหน่วยงาน', isTopic ? 'topic' : 'org', id, title, payload.item.subtitle || 'สร้างรายการใหม่');
+          return isTopic ? 'เพิ่มหมวดภารกิจเรียบร้อยแล้ว' : 'เพิ่มหน่วยงานเรียบร้อยแล้ว';
+        }
+
+        if (action === 'update_topic' || action === 'update_org') {
+          const isTopic = action === 'update_topic';
+          const list = isTopic ? state.topics : state.orgs;
+          const target = list.find(function (g) { return g.id === payload.item.id; });
+          if (!target) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+          target.title = payload.item.title;
+          target.subtitle = payload.item.subtitle || '';
+          target.updatedAt = nowIso;
+          pushAudit(isTopic ? 'แก้ไขหมวดภารกิจ' : 'แก้ไขหน่วยงาน', isTopic ? 'topic' : 'org', target.id, target.title, 'ปรับปรุงชื่อหรือคำอธิบาย');
+          return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
+        }
+
+        if (action === 'soft_delete_topic' || action === 'soft_delete_org') {
+          const isTopic = action === 'soft_delete_topic';
+          const list = isTopic ? state.topics : state.orgs;
+          const target = list.find(function (g) { return g.id === payload.id; });
+          if (!target) throw new Error('ไม่พบรายการที่ต้องการลบ');
+          target.isDeleted = true;
+          target.deletedAt = nowIso;
+          target.updatedAt = nowIso;
+          pushAudit('ย้ายลงถังขยะ', isTopic ? 'topic' : 'org', target.id, target.title, 'Soft Delete');
+          return 'ย้ายลงถังขยะเรียบร้อยแล้ว';
+        }
+
+        if (action === 'restore_topic' || action === 'restore_org') {
+          const isTopic = action === 'restore_topic';
+          const list = isTopic ? state.topics : state.orgs;
+          const target = list.find(function (g) { return g.id === payload.id; });
+          if (!target) throw new Error('ไม่พบรายการในถังขยะ');
+          target.isDeleted = false;
+          target.deletedAt = '';
+          target.updatedAt = nowIso;
+          pushAudit('กู้คืนรายการ', isTopic ? 'topic' : 'org', target.id, target.title, 'กู้คืนจากถังขยะ');
+          return 'กู้คืนรายการเรียบร้อยแล้ว';
+        }
+
+        if (action === 'reorder_topics' || action === 'reorder_orgs') {
+          const isTopic = action === 'reorder_topics';
+          const list = isTopic ? state.topics : state.orgs;
+          const map = {};
+          payload.order.forEach(function (id, idx) { map[id] = idx + 1; });
+          list.forEach(function (g) {
+            if (map[g.id]) {
+              g.sortOrder = map[g.id];
+              g.updatedAt = nowIso;
+            }
+          });
+          list.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
+          pushAudit('จัดลำดับหมวดหมู่', isTopic ? 'topic' : 'org', 'reorder', isTopic ? 'หมวดภารกิจ' : 'หน่วยงาน', 'ปรับลำดับการแสดงผล');
+          return 'ปรับลำดับเรียบร้อยแล้ว';
+        }
+
+        return 'บันทึกข้อมูลเรียบร้อยแล้ว';
+      }
+
+      /* =========================================================================
+       * Directory Rendering
+       * ======================================================================= */
+
+      function getActiveTopics() {
+        return state.topics
+          .filter(function (t) { return !t.isDeleted; })
+          .sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+      }
+
+      function getActiveOrgs() {
+        return state.orgs
+          .filter(function (o) { return !o.isDeleted; })
+          .sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+      }
+
+      function getActiveLinks() {
+        const seen = new Set();
+        return state.links
+          .filter(function (l) {
+            if (l.isDeleted) return false;
+            if (!validateSafeUrl(l.url).valid) return false;
+            const key = canonicalUrlKey(l.url);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          })
+          .sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+      }
+
+      function getTrashCount() {
+        const dLinks = state.links.filter(function (x) { return x.isDeleted; }).length;
+        const dTopics = state.topics.filter(function (x) { return x.isDeleted; }).length;
+        const dOrgs = state.orgs.filter(function (x) { return x.isDeleted; }).length;
+        return dLinks + dTopics + dOrgs;
+      }
+
+      function moveLinkWithinGroup(linkId, groupLinks, direction) {
+        const idx = groupLinks.findIndex(function (l) { return l.id === linkId; });
+        const swapIdx = idx + direction;
+        if (idx === -1 || swapIdx < 0 || swapIdx >= groupLinks.length) return;
+
+        const allSorted = getActiveLinks().map(function (l) { return l.id; });
+        const aId = groupLinks[idx].id;
+        const bId = groupLinks[swapIdx].id;
+        const posA = allSorted.indexOf(aId);
+        const posB = allSorted.indexOf(bId);
+        if (posA === -1 || posB === -1) return;
+
+        allSorted[posA] = bId;
+        allSorted[posB] = aId;
+
+        sendMutation({ action: 'reorder_links', order: allSorted });
+      }
+
+      function buildGroupCard(group, visibleLinks, query, mode) {
+        const card = document.createElement('article');
+        card.className = 'group-card';
+        card.setAttribute('aria-labelledby', 'grp-' + mode + '-' + group.id);
+
+        const header = document.createElement('div');
+        header.className = 'card-header';
+
+        const emblemWrap = document.createElement('div');
+        emblemWrap.className = 'group-emblem';
+        emblemWrap.setAttribute('aria-hidden', 'true');
+        emblemWrap.innerHTML =
+          GROUP_EMBLEMS[group.icon] ||
+          (mode === 'by-topic' ? GROUP_EMBLEMS['topic-hospital'] : GROUP_EMBLEMS['org-external']);
+
+        const headingWrap = document.createElement('div');
+        headingWrap.className = 'group-heading-wrap';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'group-title-row';
+
+        const title = document.createElement('h2');
+        title.className = 'group-title';
+        title.id = 'grp-' + mode + '-' + group.id;
+        title.appendChild(createHighlightedText(group.title, query));
+
+        const count = document.createElement('span');
+        count.className = 'group-count';
+        count.textContent = String(visibleLinks.length);
+
+        titleRow.appendChild(title);
+        titleRow.appendChild(count);
+
+        const meta = document.createElement('p');
+        meta.className = 'group-meta';
+        meta.textContent = group.subtitle || '';
+
+        headingWrap.appendChild(titleRow);
+        if (group.subtitle) headingWrap.appendChild(meta);
+
+        header.appendChild(emblemWrap);
+        header.appendChild(headingWrap);
+        card.appendChild(header);
+
+        const list = document.createElement('ul');
+        list.className = 'link-list';
+
+        visibleLinks.forEach(function (item, index) {
+          const li = document.createElement('li');
+          li.className = 'link-item' + (!item.visible ? ' is-hidden-link' : '');
+
+          const anchor = document.createElement('a');
+          anchor.className = 'system-link';
+          anchor.href = item.url;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.title = item.description
+            ? item.description + ' (' + item.ownerOrg + ')'
+            : item.ownerOrg + ' (' + item.orgLevel + ')';
+          anchor.setAttribute('aria-label', item.name + ' (เปิดในแท็บใหม่)');
+
+          const bodySpan = document.createElement('span');
+          bodySpan.className = 'system-link-body';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'system-link-name';
+          nameSpan.appendChild(createHighlightedText(item.name, query));
+          bodySpan.appendChild(nameSpan);
+
+          // Subtitle line: concise owner org + optional hidden notice
+          const subParts = [];
+          if (mode === 'by-topic' || group.id === 'external' || group.id === 'central-other') {
+            if (item.ownerOrg) subParts.push(item.ownerOrg);
+          } else if (item.description) {
+            subParts.push(item.description);
+          }
+
+          if (subParts.length > 0 || !item.visible) {
+            const subSpan = document.createElement('span');
+            subSpan.className = 'system-link-sub';
+            if (subParts.length > 0) {
+              subSpan.appendChild(createHighlightedText(subParts.join(' · '), query));
+            }
+            if (!item.visible) {
+              if (subParts.length > 0) subSpan.appendChild(document.createTextNode(' · '));
+              const hiddenNote = document.createElement('span');
+              hiddenNote.className = 'system-link-hidden-note';
+              hiddenNote.textContent = 'ปิดการแสดงผล';
+              subSpan.appendChild(hiddenNote);
+            }
+            bodySpan.appendChild(subSpan);
+          }
+
+          anchor.appendChild(bodySpan);
+          anchor.insertAdjacentHTML('beforeend', ICONS.ext);
+
+          // Inline Action Controls: Reorder, Visibility Toggle, Edit, Delete
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+
+          if (!query && visibleLinks.length > 1) {
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'icon-btn';
+            upBtn.title = 'เลื่อนขึ้น';
+            upBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ขึ้น');
+            upBtn.disabled = index === 0;
+            upBtn.innerHTML = ICONS.up;
+            upBtn.addEventListener('click', function () {
+              moveLinkWithinGroup(item.id, visibleLinks, -1);
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'icon-btn';
+            downBtn.title = 'เลื่อนลง';
+            downBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ลง');
+            downBtn.disabled = index === visibleLinks.length - 1;
+            downBtn.innerHTML = ICONS.down;
+            downBtn.addEventListener('click', function () {
+              moveLinkWithinGroup(item.id, visibleLinks, 1);
+            });
+
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+          }
+
+          const visBtn = document.createElement('button');
+          visBtn.type = 'button';
+          visBtn.className = 'icon-btn';
+          visBtn.title = item.visible ? 'ซ่อนลิงก์นี้' : 'เปิดการแสดงลิงก์นี้';
+          visBtn.setAttribute('aria-label', visBtn.title);
+          visBtn.innerHTML = item.visible ? ICONS.eye : ICONS.eyeOff;
+          visBtn.addEventListener('click', function () {
+            sendMutation({ action: 'toggle_link_visibility', id: item.id, visible: !item.visible });
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'icon-btn';
+          editBtn.title = 'แก้ไขลิงก์';
+          editBtn.setAttribute('aria-label', 'แก้ไข ' + item.name);
+          editBtn.innerHTML = ICONS.edit;
+          editBtn.addEventListener('click', function () {
+            openLinkModal(item);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'icon-btn is-danger';
+          delBtn.title = 'ย้ายลงถังขยะ';
+          delBtn.setAttribute('aria-label', 'ลบ ' + item.name);
+          delBtn.innerHTML = ICONS.trash;
+          delBtn.addEventListener('click', function () {
+            openConfirmModal('ต้องการย้ายลิงก์ "' + item.name + '" ลงถังขยะใช่หรือไม่?', function () {
+              sendMutation({ action: 'soft_delete_link', id: item.id });
+            });
+          });
+
+          actions.appendChild(visBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          li.appendChild(anchor);
+          li.appendChild(actions);
+          list.appendChild(li);
+        });
+
+        card.appendChild(list);
+        return card;
+      }
+
+      function renderAll() {
+        const isTopic = state.viewMode === 'by-topic';
+        const groups = isTopic ? getActiveTopics() : getActiveOrgs();
+        const activeLinks = getActiveLinks();
+        const visibleOnlyLinks = activeLinks.filter(function (l) { return l.visible; });
+        const poolLinks = state.showHidden ? activeLinks : visibleOnlyLinks;
+
+        // Update Header Stats & Last Updated
+        totalGroupsEl.textContent = String(groups.length);
+        totalGroupsLabelEl.textContent = isTopic ? 'หมวดภารกิจ' : 'กลุ่มหน่วยงาน';
+        totalLinksEl.textContent = String(visibleOnlyLinks.length);
+        lastUpdatedEl.textContent = 'ปรับปรุงล่าสุด: ' + formatThaiDateTime(state.lastUpdated);
+
+        // Update Mode Buttons
+        modeButtons.forEach(function (btn) {
+          const active = btn.dataset.mode === state.viewMode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        // Update Trash Count Label
+        const trashCount = getTrashCount();
+        trashBtnLabelEl.textContent = trashCount > 0 ? 'ถังขยะ (' + trashCount + ')' : 'ถังขยะ';
+
+        // Search & Grouping
+        const query = searchInputEl.value.trim();
+        const normalizedQuery = query.toLowerCase();
+        const field = isTopic ? 'topics' : 'orgs';
+
+        searchClearEl.hidden = query.length === 0;
+        searchKbdEl.hidden = query.length > 0;
+
+        const fragment = document.createDocumentFragment();
+        const uniqueMatchedIds = new Set();
+        let shownGroups = 0;
+
+        for (const group of groups) {
+          const groupLinks = poolLinks.filter(function (item) {
+            return Array.isArray(item[field]) && item[field].includes(group.id);
+          });
+
+          if (groupLinks.length === 0 && normalizedQuery) continue;
+          if (groupLinks.length === 0) continue;
+
+          let visibleLinks = groupLinks;
+          if (normalizedQuery) {
+            const groupText = (group.title + ' ' + (group.subtitle || '') + ' ' + (group.keywords || '')).toLowerCase();
+            const groupMatches = groupText.includes(normalizedQuery);
+            const matchedLinks = groupLinks.filter(function (item) {
+              const itemText = (
+                item.name +
+                ' ' +
+                (item.description || '') +
+                ' ' +
+                (item.ownerOrg || '') +
+                ' ' +
+                (item.orgLevel || '')
+              ).toLowerCase();
+              return itemText.includes(normalizedQuery);
+            });
+            visibleLinks = matchedLinks.length > 0 ? matchedLinks : groupMatches ? groupLinks : [];
+          }
+
+          if (visibleLinks.length > 0) {
+            fragment.appendChild(buildGroupCard(group, visibleLinks, query, state.viewMode));
+            shownGroups += 1;
+            visibleLinks.forEach(function (item) { uniqueMatchedIds.add(item.id); });
+          }
+        }
+
+        gridEl.textContent = '';
+        gridEl.appendChild(fragment);
+
+        // Search Meta Summary
+        const unitLabel = isTopic ? 'หมวดภารกิจ' : 'กลุ่มหน่วยงาน';
+        searchMetaEl.textContent = '';
+        if (!query) {
+          const gStrong = document.createElement('strong');
+          gStrong.textContent = String(shownGroups);
+          const lStrong = document.createElement('strong');
+          lStrong.textContent = String(poolLinks.length);
+          const sep = document.createElement('span');
+          sep.className = 'meta-sep';
+          sep.textContent = '·';
+          searchMetaEl.append('แสดง ', gStrong, ' ' + unitLabel, sep, lStrong, ' ระบบงาน');
+        } else {
+          const lStrong = document.createElement('strong');
+          lStrong.textContent = String(uniqueMatchedIds.size);
+          const gStrong = document.createElement('strong');
+          gStrong.textContent = String(shownGroups);
+          searchMetaEl.append('พบ ', lStrong, ' ระบบ ใน ', gStrong, ' ' + unitLabel);
+        }
+
+        if (shownGroups === 0) {
+          emptyDescEl.textContent = query
+            ? 'ไม่พบระบบงาน ภารกิจ หรือหน่วยงานที่ตรงกับ "' + query + '"'
+            : 'ยังไม่มีรายการลิงก์ที่เปิดแสดงผล';
+          emptyStateEl.hidden = false;
+        } else {
+          emptyStateEl.hidden = true;
+        }
+
+        // Refresh open secondary modals if visible
+        if (!document.getElementById('groups-modal').hidden) renderGroupsManageList();
+        if (!document.getElementById('trash-modal').hidden) renderTrashList();
+        if (!document.getElementById('history-modal').hidden) renderHistoryList();
+      }
+
+      /* =========================================================================
+       * Modal Management
+       * ======================================================================= */
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.hidden = false;
+        document.body.classList.add('modal-open');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.hidden = true;
+        const anyOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(function (m) {
+          return !m.hidden;
+        });
+        if (!anyOpen) document.body.classList.remove('modal-open');
+      }
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeModal(btn.dataset.closeModal);
+        });
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach(function (backdrop) {
+        backdrop.addEventListener('click', function (e) {
+          if (e.target === backdrop) closeModal(backdrop.id);
+        });
+      });
+
+      /* =========================================================================
+       * Modal 1: Add / Edit Link
+       * ======================================================================= */
+
+      function populateLinkCheckboxes(selectedTopics, selectedOrgs) {
+        const topics = getActiveTopics();
+        const orgs = getActiveOrgs();
+
+        linkTopicsPanelEl.textContent = '';
+        topics.forEach(function (t) {
+          const label = document.createElement('label');
+          label.className = 'check-item';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'link_topics';
+          input.value = t.id;
+          input.checked = selectedTopics.includes(t.id);
+          const span = document.createElement('span');
+          span.textContent = t.title;
+          label.appendChild(input);
+          label.appendChild(span);
+          linkTopicsPanelEl.appendChild(label);
+        });
+
+        linkOrgsPanelEl.textContent = '';
+        ownerDatalistEl.textContent = '';
+        orgs.forEach(function (o) {
+          const label = document.createElement('label');
+          label.className = 'check-item';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.name = 'link_orgs';
+          input.value = o.id;
+          input.checked = selectedOrgs.includes(o.id);
+          const span = document.createElement('span');
+          span.textContent = o.title;
+          label.appendChild(input);
+          label.appendChild(span);
+          linkOrgsPanelEl.appendChild(label);
+
+          const opt = document.createElement('option');
+          opt.value = o.title;
+          ownerDatalistEl.appendChild(opt);
+        });
+      }
+
+      function getCheckedValues(name) {
+        return Array.from(linkFormEl.querySelectorAll('input[name="' + name + '"]:checked')).map(function (el) {
+          return el.value;
+        });
+      }
+
+      function openLinkModal(editItem) {
+        linkFormErrorEl.hidden = true;
+        linkUrlErrorEl.hidden = true;
+        linkHpEl.value = '';
+        quickTopicInputEl.value = '';
+        quickOrgInputEl.value = '';
+
+        if (editItem) {
+          linkModalTitleEl.textContent = 'แก้ไขลิงก์ระบบงาน';
+          btnSaveLinkEl.textContent = 'บันทึกการแก้ไข';
+          linkIdEl.value = editItem.id;
+          linkNameEl.value = editItem.name || '';
+          linkUrlEl.value = editItem.url || '';
+          linkDescEl.value = editItem.description || '';
+          linkOwnerEl.value = editItem.ownerOrg || '';
+          linkLevelEl.value = editItem.orgLevel || 'สำนัก/กอง/ศูนย์';
+          linkOrderEl.value = String(editItem.sortOrder || 1);
+          linkVisibleEl.checked = editItem.visible !== false;
+          populateLinkCheckboxes(editItem.topics || [], editItem.orgs || []);
+        } else {
+          linkModalTitleEl.textContent = 'เพิ่มลิงก์ระบบงานใหม่';
+          btnSaveLinkEl.textContent = 'บันทึกลิงก์';
+          linkIdEl.value = '';
+          linkNameEl.value = '';
+          linkUrlEl.value = '';
+          linkDescEl.value = '';
+          linkOwnerEl.value = '';
+          linkLevelEl.value = 'สำนัก/กอง/ศูนย์';
+          linkOrderEl.value = String(getActiveLinks().length + 1);
+          linkVisibleEl.checked = true;
+          populateLinkCheckboxes([], []);
+        }
+
+        openModal('link-modal');
+        linkNameEl.focus();
+      }
+
+      // Live URL safety + duplicate checker
+      linkUrlEl.addEventListener('input', function () {
+        const val = linkUrlEl.value.trim();
+        if (!val) {
+          linkUrlErrorEl.hidden = true;
+          return;
+        }
+        const check = validateSafeUrl(val);
+        if (!check.valid) {
+          linkUrlErrorEl.textContent = check.error;
+          linkUrlErrorEl.hidden = false;
+          return;
+        }
+        const dup = findDuplicateUrl(val, linkIdEl.value);
+        if (dup) {
+          linkUrlErrorEl.textContent = 'URL นี้ซ้ำกับรายการ "' + dup.name + '" ที่มีอยู่แล้ว';
+          linkUrlErrorEl.hidden = false;
+          return;
+        }
+        linkUrlErrorEl.hidden = true;
+      });
+
+      // Quick Add Topic / Org right from inside Link Modal
+      document.getElementById('btn-quick-add-topic').addEventListener('click', async function () {
+        const title = sanitizeInputText(quickTopicInputEl.value, 140);
+        if (!title) return;
+        const selectedTopics = getCheckedValues('link_topics');
+        const selectedOrgs = getCheckedValues('link_orgs');
+        const ok = await sendMutation({
+          action: 'create_topic',
+          item: { title: title, subtitle: 'หมวดภารกิจเพิ่มเติม' },
+          actor: linkActorEl.value,
+        });
+        if (ok) {
+          const created = getActiveTopics().find(function (t) { return t.title.toLowerCase() === title.toLowerCase(); });
+          if (created) selectedTopics.push(created.id);
+          quickTopicInputEl.value = '';
+          populateLinkCheckboxes(selectedTopics, selectedOrgs);
+        }
+      });
+
+      document.getElementById('btn-quick-add-org').addEventListener('click', async function () {
+        const title = sanitizeInputText(quickOrgInputEl.value, 140);
+        if (!title) return;
+        const selectedTopics = getCheckedValues('link_topics');
+        const selectedOrgs = getCheckedValues('link_orgs');
+        const ok = await sendMutation({
+          action: 'create_org',
+          item: { title: title, subtitle: linkLevelEl.value || 'หน่วยงานเพิ่มเติม' },
+          actor: linkActorEl.value,
+        });
+        if (ok) {
+          const created = getActiveOrgs().find(function (o) { return o.title.toLowerCase() === title.toLowerCase(); });
+          if (created) selectedOrgs.push(created.id);
+          if (!linkOwnerEl.value.trim()) linkOwnerEl.value = title;
+          quickOrgInputEl.value = '';
+          populateLinkCheckboxes(selectedTopics, selectedOrgs);
+        }
+      });
+
+      linkFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        linkFormErrorEl.hidden = true;
+
+        const name = sanitizeInputText(linkNameEl.value, 150);
+        const urlCheck = validateSafeUrl(linkUrlEl.value);
+        const description = sanitizeInputText(linkDescEl.value, 320);
+        const ownerOrg = sanitizeInputText(linkOwnerEl.value, 150);
+        const orgLevel = sanitizeInputText(linkLevelEl.value, 80);
+        const topics = getCheckedValues('link_topics');
+        const orgs = getCheckedValues('link_orgs');
+        const sortOrder = Math.max(1, Math.floor(Number(linkOrderEl.value) || 1));
+        const visible = linkVisibleEl.checked;
+        const actor = sanitizeInputText(linkActorEl.value, 80) || 'เจ้าหน้าที่สาธารณสุข';
+        const editId = linkIdEl.value;
+
+        if (!name) {
+          linkFormErrorEl.textContent = 'กรุณาระบุชื่อระบบ';
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+        if (!urlCheck.valid) {
+          linkFormErrorEl.textContent = urlCheck.error;
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+        const dup = findDuplicateUrl(urlCheck.url, editId);
+        if (dup) {
+          linkFormErrorEl.textContent = 'ไม่สามารถบันทึกได้ เนื่องจาก URL ซ้ำกับ "' + dup.name + '"';
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+        if (!ownerOrg) {
+          linkFormErrorEl.textContent = 'กรุณาระบุหน่วยงานเจ้าของระบบ';
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+        if (topics.length === 0) {
+          linkFormErrorEl.textContent = 'กรุณาเลือกหมวดภารกิจอย่างน้อย 1 หมวด';
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+        if (orgs.length === 0) {
+          linkFormErrorEl.textContent = 'กรุณาเลือกกลุ่มหน่วยงานที่เกี่ยวข้องอย่างน้อย 1 หน่วยงาน';
+          linkFormErrorEl.hidden = false;
+          return;
+        }
+
+        btnSaveLinkEl.disabled = true;
+        const ok = await sendMutation({
+          action: editId ? 'update_link' : 'create_link',
+          item: {
+            id: editId,
+            name: name,
+            url: urlCheck.url,
+            description: description,
+            topics: topics,
+            orgs: orgs,
+            ownerOrg: ownerOrg,
+            orgLevel: orgLevel,
+            sortOrder: sortOrder,
+            visible: visible,
+          },
+          actor: actor,
+        });
+        btnSaveLinkEl.disabled = false;
+
+        if (ok) closeModal('link-modal');
+      });
+
+      /* =========================================================================
+       * Modal 2: Manage Categories & Organizations
+       * ======================================================================= */
+
+      function resetGroupForm() {
+        groupEditIdEl.value = '';
+        groupTitleInputEl.value = '';
+        groupSubtitleInputEl.value = '';
+        groupFormErrorEl.hidden = true;
+        btnCancelGroupEditEl.hidden = true;
+        btnSaveGroupEl.textContent = state.groupManageTab === 'topic' ? 'เพิ่มหมวดภารกิจ' : 'เพิ่มหน่วยงาน';
+        groupTitleLabelEl.textContent = state.groupManageTab === 'topic' ? 'ชื่อหมวดภารกิจ *' : 'ชื่อหน่วยงาน *';
+      }
+
+      function renderGroupsManageList() {
+        const isTopic = state.groupManageTab === 'topic';
+        const items = isTopic ? getActiveTopics() : getActiveOrgs();
+
+        groupTabButtons.forEach(function (btn) {
+          const active = btn.dataset.groupTab === state.groupManageTab;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        groupsManageListEl.textContent = '';
+
+        if (items.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+          li.textContent = 'ยังไม่มีรายการ';
+          groupsManageListEl.appendChild(li);
+          return;
+        }
+
+        items.forEach(function (g, idx) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+
+          const info = document.createElement('div');
+          info.className = 'manage-row-info';
+
+          const title = document.createElement('div');
+          title.className = 'manage-row-title';
+          title.textContent = (idx + 1) + '. ' + g.title;
+
+          const meta = document.createElement('div');
+          meta.className = 'manage-row-meta';
+          meta.textContent = g.subtitle || '-';
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'manage-row-actions';
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'icon-btn';
+          upBtn.title = 'เลื่อนขึ้น';
+          upBtn.disabled = idx === 0;
+          upBtn.innerHTML = ICONS.up;
+          upBtn.addEventListener('click', function () {
+            const ids = items.map(function (x) { return x.id; });
+            const tmp = ids[idx - 1];
+            ids[idx - 1] = ids[idx];
+            ids[idx] = tmp;
+            sendMutation({ action: isTopic ? 'reorder_topics' : 'reorder_orgs', order: ids });
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'icon-btn';
+          downBtn.title = 'เลื่อนลง';
+          downBtn.disabled = idx === items.length - 1;
+          downBtn.innerHTML = ICONS.down;
+          downBtn.addEventListener('click', function () {
+            const ids = items.map(function (x) { return x.id; });
+            const tmp = ids[idx + 1];
+            ids[idx + 1] = ids[idx];
+            ids[idx] = tmp;
+            sendMutation({ action: isTopic ? 'reorder_topics' : 'reorder_orgs', order: ids });
+          });
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'icon-btn';
+          editBtn.title = 'แก้ไข';
+          editBtn.innerHTML = ICONS.edit;
+          editBtn.addEventListener('click', function () {
+            groupEditIdEl.value = g.id;
+            groupTitleInputEl.value = g.title;
+            groupSubtitleInputEl.value = g.subtitle || '';
+            btnCancelGroupEditEl.hidden = false;
+            btnSaveGroupEl.textContent = 'บันทึกการแก้ไข';
+            groupTitleInputEl.focus();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'icon-btn is-danger';
+          delBtn.title = 'ย้ายลงถังขยะ';
+          delBtn.innerHTML = ICONS.trash;
+          delBtn.addEventListener('click', function () {
+            openConfirmModal(
+              'ต้องการย้าย "' + g.title + '" ลงถังขยะใช่หรือไม่?',
+              function () {
+                sendMutation({ action: isTopic ? 'soft_delete_topic' : 'soft_delete_org', id: g.id });
+              }
+            );
+          });
+
+          actions.appendChild(upBtn);
+          actions.appendChild(downBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          li.appendChild(info);
+          li.appendChild(actions);
+          groupsManageListEl.appendChild(li);
+        });
+      }
+
+      groupTabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.groupManageTab = btn.dataset.groupTab;
+          resetGroupForm();
+          renderGroupsManageList();
+        });
+      });
+
+      btnCancelGroupEditEl.addEventListener('click', resetGroupForm);
+
+      groupFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        groupFormErrorEl.hidden = true;
+        const title = sanitizeInputText(groupTitleInputEl.value, 140);
+        const subtitle = sanitizeInputText(groupSubtitleInputEl.value, 220);
+        const editId = groupEditIdEl.value;
+        const isTopic = state.groupManageTab === 'topic';
+
+        if (!title) {
+          groupFormErrorEl.textContent = 'กรุณาระบุชื่อหมวดหมู่หรือหน่วยงาน';
+          groupFormErrorEl.hidden = false;
+          return;
+        }
+
+        const action = editId
+          ? isTopic ? 'update_topic' : 'update_org'
+          : isTopic ? 'create_topic' : 'create_org';
+
+        const ok = await sendMutation({
+          action: action,
+          item: { id: editId, title: title, subtitle: subtitle },
+        });
+        if (ok) {
+          resetGroupForm();
+          renderGroupsManageList();
+        }
+      });
+
+      /* =========================================================================
+       * Modal 3: Trash & Restore
+       * ======================================================================= */
+
+      function renderTrashList() {
+        const deletedItems = [];
+        state.links.forEach(function (l) {
+          if (l.isDeleted) {
+            deletedItems.push({ type: 'link', typeLabel: 'ลิงก์ระบบงาน', id: l.id, name: l.name, deletedAt: l.deletedAt, action: 'restore_link' });
+          }
+        });
+        state.topics.forEach(function (t) {
+          if (t.isDeleted) {
+            deletedItems.push({ type: 'topic', typeLabel: 'หมวดภารกิจ', id: t.id, name: t.title, deletedAt: t.deletedAt, action: 'restore_topic' });
+          }
+        });
+        state.orgs.forEach(function (o) {
+          if (o.isDeleted) {
+            deletedItems.push({ type: 'org', typeLabel: 'หน่วยงาน', id: o.id, name: o.title, deletedAt: o.deletedAt, action: 'restore_org' });
+          }
+        });
+
+        deletedItems.sort(function (a, b) {
+          return String(b.deletedAt || '').localeCompare(String(a.deletedAt || ''));
+        });
+
+        trashListEl.textContent = '';
+
+        if (deletedItems.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+          li.textContent = 'ไม่มีรายการในถังขยะ';
+          trashListEl.appendChild(li);
+          return;
+        }
+
+        deletedItems.forEach(function (item) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+
+          const info = document.createElement('div');
+          info.className = 'manage-row-info';
+
+          const title = document.createElement('div');
+          title.className = 'manage-row-title';
+          title.textContent = item.name;
+
+          const meta = document.createElement('div');
+          meta.className = 'manage-row-meta';
+          meta.textContent = item.typeLabel + ' · ลบเมื่อ ' + formatThaiDateTime(item.deletedAt);
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const restoreBtn = document.createElement('button');
+          restoreBtn.type = 'button';
+          restoreBtn.className = 'btn btn-secondary btn-sm';
+          restoreBtn.textContent = 'กู้คืน';
+          restoreBtn.addEventListener('click', function () {
+            sendMutation({ action: item.action, id: item.id });
+          });
+
+          li.appendChild(info);
+          li.appendChild(restoreBtn);
+          trashListEl.appendChild(li);
+        });
+      }
+
+      /* =========================================================================
+       * Modal 4: History / Audit Log
+       * ======================================================================= */
+
+      function renderHistoryList() {
+        if (!state.connectedBackend) {
+          backendModeNoticeEl.hidden = false;
+          backendModeNoticeEl.textContent =
+            'ยังไม่ได้ใส่ APPS_SCRIPT_API_URL ในไฟล์ index.html — การเปลี่ยนแปลงขณะนี้ทำงานแบบชั่วคราวในหน้าเว็บ เมื่อวาง URL ของ Google Apps Script แล้ว ข้อมูลและประวัติทั้งหมดจะบันทึกลง Google Sheets กลางและซิงก์กับผู้ใช้งานทุกคนทันที';
+        } else {
+          backendModeNoticeEl.hidden = true;
+        }
+
+        historyListEl.textContent = '';
+
+        if (!state.auditLogs || state.auditLogs.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+          li.textContent = 'ยังไม่มีประวัติการเปลี่ยนแปลง';
+          historyListEl.appendChild(li);
+          return;
+        }
+
+        state.auditLogs.forEach(function (log) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+
+          const info = document.createElement('div');
+          info.className = 'manage-row-info';
+
+          const title = document.createElement('div');
+          title.className = 'manage-row-title';
+          title.textContent = log.action + ' — ' + log.entityName;
+
+          const meta = document.createElement('div');
+          meta.className = 'manage-row-meta';
+          meta.textContent =
+            formatThaiDateTime(log.timestamp) +
+            ' · ' +
+            (log.detail || '-') +
+            ' · โดย ' +
+            (log.actor || 'เจ้าหน้าที่สาธารณสุข');
+
+          info.appendChild(title);
+          info.appendChild(meta);
+          li.appendChild(info);
+          historyListEl.appendChild(li);
+        });
+      }
+
+      /* =========================================================================
+       * Modal 5: Confirmation Dialog
+       * ======================================================================= */
+
+      function openConfirmModal(message, onConfirm) {
+        confirmMessageEl.textContent = message;
+        state.pendingConfirmFn = onConfirm;
+        openModal('confirm-modal');
+      }
+
+      btnConfirmDeleteEl.addEventListener('click', function () {
+        const fn = state.pendingConfirmFn;
+        state.pendingConfirmFn = null;
+        closeModal('confirm-modal');
+        if (typeof fn === 'function') fn();
+      });
+
+      /* =========================================================================
+       * Top-Level Event Wiring
+       * ======================================================================= */
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextMode = btn.dataset.mode;
+          if (nextMode !== 'by-topic' && nextMode !== 'by-org') return;
+          state.viewMode = nextMode;
+          saveViewMode(nextMode);
+          renderAll();
+        });
+      });
+
+      searchInputEl.addEventListener('input', renderAll);
+
+      function clearSearch() {
+        searchInputEl.value = '';
+        renderAll();
+        searchInputEl.focus();
+      }
+
+      searchClearEl.addEventListener('click', clearSearch);
+      emptyResetEl.addEventListener('click', clearSearch);
+
+      toggleShowHiddenEl.addEventListener('change', function () {
+        state.showHidden = toggleShowHiddenEl.checked;
+        renderAll();
+      });
+
+      document.getElementById('btn-add-link').addEventListener('click', function () {
+        openLinkModal(null);
+      });
+
+      document.getElementById('btn-manage-groups').addEventListener('click', function () {
+        resetGroupForm();
+        renderGroupsManageList();
+        openModal('groups-modal');
+      });
+
+      document.getElementById('btn-history').addEventListener('click', function () {
+        renderHistoryList();
+        openModal('history-modal');
+      });
+
+      document.getElementById('btn-trash').addEventListener('click', function () {
+        renderTrashList();
+        openModal('trash-modal');
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          const openModals = Array.from(document.querySelectorAll('.modal-backdrop')).filter(function (m) {
+            return !m.hidden;
+          });
+          if (openModals.length > 0) {
+            closeModal(openModals[openModals.length - 1].id);
+            return;
+          }
+          if (document.activeElement === searchInputEl) {
+            if (searchInputEl.value) clearSearch();
+            else searchInputEl.blur();
+          }
+          return;
+        }
+
+        if (
+          event.key === '/' &&
+          document.activeElement !== searchInputEl &&
+          !document.body.classList.contains('modal-open') &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          searchInputEl.focus();
+        }
+      });
+
+      // Back-to-top
+      function updateBackToTopVisibility() {
+        backToTopEl.classList.toggle('is-visible', window.scrollY > 260);
+      }
+
+      window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
+      backToTopEl.addEventListener('click', function () {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      });
+
+      // Initial render + load live Google Sheets data if APPS_SCRIPT_API_URL is configured
+      renderAll();
+      updateBackToTopVisibility();
+      loadFromBackend();
+    </script>
+  </body>
+</html>

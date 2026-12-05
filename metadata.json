@@ -1,0 +1,6 @@
+{
+  "name": "Digital Health Link Center",
+  "description": "ศูนย์รวมระบบงานสุขภาพดิจิทัล กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก รวบรวมระบบงานราชการแยกตามหน่วยงานเจ้าของระบบ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
