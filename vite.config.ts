@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const rootDir = import.meta.dirname;
+
 export default defineConfig(({command}) => {
   return {
     base: command === 'build' ? '/digital-health-link-center/' : '/',
@@ -20,13 +22,13 @@ export default defineConfig(({command}) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          const rootNoJekyll = path.resolve(__dirname, '.nojekyll');
+          const rootNoJekyll = path.resolve(rootDir, '.nojekyll');
           if (fs.existsSync(distDir) && fs.existsSync(rootNoJekyll)) {
             fs.copyFileSync(rootNoJekyll, path.resolve(distDir, '.nojekyll'));
           }
@@ -35,7 +37,7 @@ export default defineConfig(({command}) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {
