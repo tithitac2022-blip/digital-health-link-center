@@ -1798,7 +1798,7 @@
       const APPS_SCRIPT_API_URL = '';
 
       /**
-       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 74 ระบบงานราชการที่ตรวจสอบแล้ว
+       * ข้อมูลตั้งต้น (Seed Data) — 11 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 75 ระบบงานราชการที่ตรวจสอบแล้ว
        * จะถูกนำเข้าสู่ Google Sheets อัตโนมัติครั้งแรกเมื่อฐานข้อมูลยังว่างเปล่า
        */
       const SEED_TOPICS = [
@@ -1890,6 +1890,15 @@
           icon: 'topic-policy',
           keywords: 'นโยบาย มาตรฐาน คู่มือ มธอ. ขมธอ. กฎหมาย ราชกิจจานุเบกษา กฤษฎีกา HA สรพ.',
           sortOrder: 10,
+          isDeleted: false,
+        },
+        {
+          id: 'provincial-dashboard',
+          title: 'ระบบงานและ Dashboard ระดับจังหวัด',
+          subtitle: 'ศูนย์รวมระบบงานและแดชบอร์ดติดตามผลการดำเนินงานระดับจังหวัดนครนายก',
+          icon: 'topic-kpi',
+          keywords: 'ระบบงาน Dashboard ระดับจังหวัด นครนายก สสจ.นครนายก ศูนย์รวมระบบงาน nayok',
+          sortOrder: 11,
           isDeleted: false,
         },
       ];
@@ -2049,6 +2058,7 @@
         { id: 'rh4-main', name: 'เว็บไซต์สำนักงานเขตสุขภาพที่ 4', url: 'https://rh4.moph.go.th/', description: 'ศูนย์ประสานงานและนโยบายระดับเขตสุขภาพที่ 4', topics: ['policy-standards'], orgs: ['rh4'], ownerOrg: 'สำนักงานเขตสุขภาพที่ 4', orgLevel: 'เขตสุขภาพที่ 4' },
         { id: 'rh4-dhes', name: 'ข้อมูลภาพรวมและตัวชี้วัดเขตสุขภาพที่ 4 (DHES)', url: 'https://dhes.moph.go.th/region4/', description: 'ข้อมูลภาพรวมเขตสุขภาพที่ 4 ครอบคลุม 8 จังหวัด', topics: ['reporting-kpi'], orgs: ['rh4'], ownerOrg: 'เขตสุขภาพที่ 4 / กองเศรษฐกิจสุขภาพฯ', orgLevel: 'เขตสุขภาพที่ 4' },
         { id: 'nyk-main', name: 'เว็บไซต์สำนักงานสาธารณสุขจังหวัดนครนายก (สสจ.นครนายก)', url: 'https://nyk.moph.go.th/', description: 'เว็บไซต์หลักและบริการสารสนเทศ สสจ.นครนายก', topics: ['smart-office', 'policy-standards'], orgs: ['nyk'], ownerOrg: 'สำนักงานสาธารณสุขจังหวัดนครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'nyk-dashboard-center', name: 'ศูนย์รวมระบบงานและ Dashboard สสจ.นครนายก', url: 'https://nayok.moph.go.th/dashboard/index.html', description: 'ศูนย์รวมลิงก์สำหรับเข้าถึงระบบงานและ Dashboard ของสำนักงานสาธารณสุขจังหวัดนครนายก', topics: ['provincial-dashboard'], orgs: ['nyk'], ownerOrg: 'สำนักงานสาธารณสุขจังหวัดนครนายก · สป.สธ. · กระทรวงสาธารณสุข', orgLevel: 'จังหวัดนครนายก' },
         { id: 'dga-main', name: 'เว็บไซต์สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', url: 'https://www.dga.or.th/', description: 'นโยบาย มาตรฐาน และบริการกลางรัฐบาลดิจิทัล', topics: ['digital-government', 'policy-standards'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
         { id: 'dga-dg-readiness', name: 'Digital Government Readiness Survey (DGA)', url: 'https://www.dga.or.th/policy-standard/policy-regulation/dg-readiness-survey/', description: 'การสำรวจระดับความพร้อมรัฐบาลดิจิทัลของหน่วยงานภาครัฐ', topics: ['digital-government', 'reporting-kpi'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
         { id: 'dga-opendata', name: 'Open Data (ศูนย์กลางข้อมูลเปิดภาครัฐ)', url: 'https://data.go.th/', description: 'ศูนย์กลางเผยแพร่และเชื่อมโยงชุดข้อมูลเปิดภาครัฐ', topics: ['hdc-opendata', 'digital-government'], orgs: ['external'], ownerOrg: 'สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)', orgLevel: 'หน่วยงานภายนอกกระทรวง' },
