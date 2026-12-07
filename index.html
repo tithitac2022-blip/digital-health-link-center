@@ -1798,7 +1798,7 @@
       const APPS_SCRIPT_API_URL = '';
 
       /**
-       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 73 ระบบงานราชการที่ตรวจสอบแล้ว
+       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 74 ระบบงานราชการที่ตรวจสอบแล้ว
        * จะถูกนำเข้าสู่ Google Sheets อัตโนมัติครั้งแรกเมื่อฐานข้อมูลยังว่างเปล่า
        */
       const SEED_TOPICS = [
@@ -2007,6 +2007,7 @@
         { id: 'bdh-telemed-nyk-dashboard', name: 'Dashboard Telemedicine จังหวัดนครนายก', url: 'https://script.google.com/macros/s/AKfycbzkxT60XUE9ldt81csMfIejJPhchSKhz9Zikv-V02OSarBuv7zpC64IAYXl58RYDT2I/exec', description: 'แดชบอร์ดแสดงผลและติดตามบริการการแพทย์ทางไกลจังหวัดนครนายก', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
         { id: 'bdh-telemed-nyk-api', name: 'Telemedicine API จังหวัดนครนายก', url: 'https://ckd72.moph.go.th/telemed/stats?province_code=26', description: 'API สำหรับนักพัฒนาระบบและเชื่อมโยงข้อมูลในรูปแบบ JSON (ไม่ใช่ Dashboard)', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
         { id: 'bdh-phr-viewer', name: 'PHR Viewer (ประวัติสุขภาพส่วนบุคคล)', url: 'https://phr1.moph.go.th/phr/', description: 'ระบบเรียกดูประวัติสุขภาพส่วนบุคคลเชื่อมโยงหน่วยบริการ', topics: ['telemedicine-phr'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
+        { id: 'moph-phr-dashboard', name: 'PHR Dashboard กระทรวงสาธารณสุข', url: 'https://phr1.moph.go.th/dashboard/', description: 'ระบบติดตามข้อมูลและผลการดำเนินงานด้าน Personal Health Record (PHR)', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['moph'], ownerOrg: 'กระทรวงสาธารณสุข', orgLevel: 'กระทรวง' },
         { id: 'bdh-provider-id', name: 'Provider ID (ยืนยันตัวตนบุคลากรทางการแพทย์)', url: 'https://provider.id.th/', description: 'ลงทะเบียนและยืนยันตัวตนดิจิทัลบุคลากรสาธารณสุข', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
         { id: 'bdh-health-id', name: 'Health ID / MOPH Digital ID', url: 'https://moph.id.th/login', description: 'ระบบยืนยันตัวตนดิจิทัลด้านสุขภาพสำหรับประชาชนและบุคลากร', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
         { id: 'bdh-account-center', name: 'MOPH Account Center', url: 'https://cvp1.moph.go.th/', description: 'ศูนย์จัดการบัญชีผู้ใช้งานระบบสุขภาพดิจิทัล', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
