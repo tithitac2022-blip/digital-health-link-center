@@ -1798,7 +1798,7 @@
       const APPS_SCRIPT_API_URL = '';
 
       /**
-       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 72 ระบบงานราชการที่ตรวจสอบแล้ว
+       * ข้อมูลตั้งต้น (Seed Data) — 10 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 73 ระบบงานราชการที่ตรวจสอบแล้ว
        * จะถูกนำเข้าสู่ Google Sheets อัตโนมัติครั้งแรกเมื่อฐานข้อมูลยังว่างเปล่า
        */
       const SEED_TOPICS = [
@@ -2004,7 +2004,8 @@
         { id: 'moph-claim', name: 'MOPH Claim (เชื่อมโยงข้อมูลเบิกจ่าย สธ.–สปสช.)', url: 'https://claim-nhso.moph.go.th/nhso/', description: 'ระบบเชื่อมโยงข้อมูลการเบิกจ่ายบริการสาธารณสุข', topics: ['smart-hospital', 'reporting-kpi'], orgs: ['moph', 'central-other'], ownerOrg: 'กระทรวงสาธารณสุข / สปสช.', orgLevel: 'กระทรวง' },
         { id: 'bdh-main', name: 'เว็บไซต์สำนักสุขภาพดิจิทัล (BDH)', url: 'https://bdh.moph.go.th/', description: 'หน่วยงานหลักขับเคลื่อนยุทธศาสตร์สุขภาพดิจิทัล', topics: ['smart-hospital', 'policy-standards'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
         { id: 'bdh-smarthosp-quest', name: 'ระบบประเมิน Smart Hospital (Quest)', url: 'https://bdh-service.moph.go.th/smarthosp-quest/', description: 'ระบบประเมินเกณฑ์โรงพยาบาลอัจฉริยะ สป.สธ.', topics: ['smart-hospital', 'reporting-kpi'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
-        { id: 'bdh-telemed-nyk', name: 'Telemedicine นครนายก (การแพทย์ทางไกล)', url: 'https://ckd72.moph.go.th/telemed/stats?province_code=26', description: 'สถิติและติดตามบริการการแพทย์ทางไกลจังหวัดนครนายก', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'bdh-telemed-nyk-dashboard', name: 'Dashboard Telemedicine จังหวัดนครนายก', url: 'https://script.google.com/macros/s/AKfycbzkxT60XUE9ldt81csMfIejJPhchSKhz9Zikv-V02OSarBuv7zpC64IAYXl58RYDT2I/exec', description: 'แดชบอร์ดแสดงผลและติดตามบริการการแพทย์ทางไกลจังหวัดนครนายก', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
+        { id: 'bdh-telemed-nyk-api', name: 'Telemedicine API จังหวัดนครนายก', url: 'https://ckd72.moph.go.th/telemed/stats?province_code=26', description: 'API สำหรับนักพัฒนาระบบและเชื่อมโยงข้อมูลในรูปแบบ JSON (ไม่ใช่ Dashboard)', topics: ['telemedicine-phr', 'reporting-kpi'], orgs: ['bdh', 'nyk'], ownerOrg: 'สำนักสุขภาพดิจิทัล / สสจ.นครนายก', orgLevel: 'จังหวัดนครนายก' },
         { id: 'bdh-phr-viewer', name: 'PHR Viewer (ประวัติสุขภาพส่วนบุคคล)', url: 'https://phr1.moph.go.th/phr/', description: 'ระบบเรียกดูประวัติสุขภาพส่วนบุคคลเชื่อมโยงหน่วยบริการ', topics: ['telemedicine-phr'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
         { id: 'bdh-provider-id', name: 'Provider ID (ยืนยันตัวตนบุคลากรทางการแพทย์)', url: 'https://provider.id.th/', description: 'ลงทะเบียนและยืนยันตัวตนดิจิทัลบุคลากรสาธารณสุข', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
         { id: 'bdh-health-id', name: 'Health ID / MOPH Digital ID', url: 'https://moph.id.th/login', description: 'ระบบยืนยันตัวตนดิจิทัลด้านสุขภาพสำหรับประชาชนและบุคลากร', topics: ['digital-id-sso'], orgs: ['bdh'], ownerOrg: 'สำนักสุขภาพดิจิทัล (BDH)', orgLevel: 'สำนัก/กอง/ศูนย์' },
@@ -2129,7 +2130,7 @@
             entityType: 'system',
             entityId: 'seed',
             entityName: 'ชุดข้อมูลระบบงานสุขภาพดิจิทัล',
-            detail: 'โหลดข้อมูลระบบงานราชการตั้งต้น 72 รายการ',
+            detail: 'โหลดข้อมูลระบบงานราชการตั้งต้น ' + SEED_LINKS.length + ' รายการ',
             actor: 'กลุ่มงานสุขภาพดิจิทัล สสจ.นครนายก',
           },
         ],
@@ -2751,6 +2752,9 @@
           // Subtitle line: concise owner org + optional hidden notice
           const subParts = [];
           if (mode === 'by-topic' || group.id === 'external' || group.id === 'central-other') {
+            if (item.id === 'bdh-telemed-nyk-api' && item.description) {
+              subParts.push(item.description);
+            }
             if (item.ownerOrg) subParts.push(item.ownerOrg);
           } else if (item.description) {
             subParts.push(item.description);
