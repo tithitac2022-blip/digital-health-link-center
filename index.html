@@ -2779,6 +2779,17 @@
         if (data.lastUpdated) state.lastUpdated = data.lastUpdated;
       }
 
+      async function parseBackendJson(resp) {
+        const rawText = await resp.text();
+        try {
+          return JSON.parse(rawText);
+        } catch (_) {
+          throw new Error(
+            'Backend ตอบกลับไม่ใช่ JSON (กรุณาตรวจสอบว่า Apps Script Web App ตั้งค่า "Who has access: Anyone" และกด Deploy เวอร์ชันล่าสุดแล้ว)'
+          );
+        }
+      }
+
       async function loadFromBackend() {
         if (!state.connectedBackend) return;
         try {
@@ -2786,7 +2797,7 @@
             method: 'GET',
             redirect: 'follow',
           });
-          const json = await resp.json();
+          const json = await parseBackendJson(resp);
           if (!json.ok) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
 
           if (json.data && Array.isArray(json.data.links) && json.data.links.length > 0) {
@@ -2820,7 +2831,7 @@
             }),
             redirect: 'follow',
           });
-          const json = await resp.json();
+          const json = await parseBackendJson(resp);
           if (!json.ok) {
             clearAuthSession(false);
             authModalStatusEl.hidden = false;
@@ -2882,14 +2893,21 @@
         verifySessionWithBackend(response.credential);
       }
 
-      function renderGoogleSignInButton() {
+      let gsiRetryTimer = null;
+
+      function renderGoogleSignInButton(retryCount) {
+        const attempt = typeof retryCount === 'number' ? retryCount : 0;
+        if (gsiRetryTimer) {
+          clearTimeout(gsiRetryTimer);
+          gsiRetryTimer = null;
+        }
         authModalStatusEl.hidden = true;
 
         if (!state.connectedBackend || !state.configuredGoogleAuth) {
           gsiContainerEl.hidden = true;
           authModalSetupEl.hidden = false;
           authModalSetupEl.textContent =
-            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL และ GOOGLE_CLIENT_ID ในไฟล์ index.html (และ Script Properties ใน Google Apps Script) — ระบบไม่อนุญาตให้แก้ไขข้อมูลหรือยืนยันสิทธิ์เฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเปิดใช้งาน Sign in with Google และ RBAC อย่างสมบูรณ์';
+            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL และ GOOGLE_CLIENT_ID ในไฟล์ index.html (หรือ GitHub Repository Variables) และ Script Properties ใน Google Apps Script — ระบบไม่อนุญาตให้แก้ไขข้อมูลหรือยืนยันสิทธิ์เฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเปิดใช้งาน Sign in with Google และ RBAC อย่างสมบูรณ์';
           return;
         }
 
@@ -2901,8 +2919,20 @@
           const waitMsg = document.createElement('p');
           waitMsg.className = 'form-hint';
           waitMsg.style.margin = '0';
-          waitMsg.textContent = 'กำลังโหลดบริการ Sign in with Google กรุณารอสักครู่หรือเปิดหน้าต่างนี้อีกครั้ง...';
-          googleSignInBtnWrapEl.appendChild(waitMsg);
+          if (attempt < 24) {
+            waitMsg.textContent = 'กำลังโหลดบริการ Sign in with Google กรุณารอสักครู่...';
+            googleSignInBtnWrapEl.appendChild(waitMsg);
+            const authModalEl = document.getElementById('auth-modal');
+            if (authModalEl && !authModalEl.hidden) {
+              gsiRetryTimer = setTimeout(function () {
+                renderGoogleSignInButton(attempt + 1);
+              }, 250);
+            }
+          } else {
+            waitMsg.textContent =
+              'ไม่สามารถโหลดสคริปต์ Sign in with Google (accounts.google.com) ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือปิดตัวบล็อกสคริปต์แล้วลองใหม่';
+            googleSignInBtnWrapEl.appendChild(waitMsg);
+          }
           return;
         }
 
@@ -2959,7 +2989,7 @@
             body: JSON.stringify(body),
             redirect: 'follow',
           });
-          const json = await resp.json();
+          const json = await parseBackendJson(resp);
 
           if (json.auth) {
             applyServerAuth(json.auth);

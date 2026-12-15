@@ -55,6 +55,7 @@
    - ระบบจะทำงานแบบ **Non-destructive** (ไม่ลบและไม่รีเซ็ตข้อมูลเดิมใน `Links`, `Topics`, `Organizations`, `AuditLog`)
    - สร้างแท็บ `Admins` อัตโนมัติ พร้อมกำหนดให้ `digitalhealthnayok@gmail.com` เป็น `super_admin` สถานะ `Active`
    - เพิ่มคอลัมน์ `before_json` และ `after_json` ในแท็บ `AuditLog` อัตโนมัติหากยังไม่มี
+   - (แนะนำ) เลือกฟังก์ชัน `verifyBackendSetup` แล้วกด **เรียกใช้ (Run)** เพื่อตรวจสอบใน Execution Log ว่า `googleClientIdFormatValid: true`, `primarySuperAdminRoleResolved: "super_admin"`, `tokeninfoReachable: true` และจำนวนแถวข้อมูลเดิมอยู่ครบ
 6. เผยแพร่ Web App เวอร์ชันใหม่:
    - กด **ทำให้ใช้งานได้ (Deploy)** → **จัดการการทำให้ใช้งานได้ (Manage deployments)** → กดไอคอนรูปดินสอแก้ไข Deployment เดิม (เพื่อรักษา URL เดิม) หรือเลือก **การทำให้ใช้งานได้รายการใหม่ (New deployment)** หากติดตั้งครั้งแรก
    - **ดำเนินการในชื่อ (Execute as):** ฉัน (Me)
@@ -63,8 +64,16 @@
 
 ---
 
-## ส่วนที่ 3: เชื่อมต่อ Frontend (`index.html`)
+## ส่วนที่ 3: เชื่อมต่อ Frontend กับ Backend (เลือกได้ 2 วิธี)
 
+### วิธีที่ A (แนะนำ): ตั้งค่าผ่าน GitHub Repository Variables (ไม่ต้องแก้โค้ด)
+1. ไปที่ GitHub Repository `tithitac2022-blip/digital-health-link-center` → **Settings** → **Secrets and variables** → **Actions** → แท็บ **Variables**
+2. กด **New repository variable** เพิ่ม 2 ตัวแปร (ค่าสาธารณะ ไม่ใช่ Secret):
+   - `APPS_SCRIPT_API_URL` = `https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec`
+   - `GOOGLE_CLIENT_ID` = `YOUR_PROJECT_NUMBER-XXXXXXXXXXXXXXXX.apps.googleusercontent.com`
+3. เมื่อ Push หรือสั่ง Run Workflow `Deploy Digital Health Link Center to GitHub Pages` ระบบจะฝังค่าทั้งสองลงใน `dist/index.html` อัตโนมัติ
+
+### วิธีที่ B: กรอกในไฟล์ `index.html` โดยตรง
 1. เปิดไฟล์ `index.html` ค้นหาส่วนตั้งค่าใกล้ด้านบนของ `<script>`:
    ```js
    const APPS_SCRIPT_API_URL = '';

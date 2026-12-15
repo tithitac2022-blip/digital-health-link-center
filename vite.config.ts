@@ -12,6 +12,29 @@ export default defineConfig(({command}) => {
     plugins: [
       react(),
       tailwindcss(),
+      // Inject public runtime config (Apps Script Web App URL & Google OAuth Web Client ID)
+      // from Vite / GitHub Actions Repository Variables when index.html placeholders are empty.
+      {
+        name: 'inject-public-runtime-config',
+        transformIndexHtml(html: string): string {
+          const apiUrl = String(process.env.VITE_APPS_SCRIPT_API_URL || '').trim();
+          const clientId = String(process.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+          let out = html;
+          if (apiUrl) {
+            out = out.replace(
+              "const APPS_SCRIPT_API_URL = '';",
+              `const APPS_SCRIPT_API_URL = ${JSON.stringify(apiUrl)};`,
+            );
+          }
+          if (clientId) {
+            out = out.replace(
+              "const GOOGLE_CLIENT_ID = '';",
+              `const GOOGLE_CLIENT_ID = ${JSON.stringify(clientId)};`,
+            );
+          }
+          return out;
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

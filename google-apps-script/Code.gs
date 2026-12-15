@@ -50,7 +50,7 @@ const RATE_LIMIT = {
   MAX_GLOBAL_PER_MIN: 120,
   WINDOW_SECONDS: 60,
   MAX_PAYLOAD_BYTES: 16000,
-  MAX_SEED_PAYLOAD_BYTES: 90000,
+  MAX_SEED_PAYLOAD_BYTES: 150000,
 };
 
 const MAX_LENGTHS = {
@@ -132,6 +132,44 @@ function setupDatabase() {
   ensurePrimarySuperAdminRow_(ss);
 
   Logger.log('Digital Health Link Center database & RBAC sheets are ready (non-destructive).');
+}
+
+/**
+ * ฟังก์ชันตรวจสอบความพร้อมฝั่ง Backend (รันได้จาก Apps Script Editor โดยไม่แก้ไขข้อมูลเดิม)
+ */
+function verifyBackendSetup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const clientId = getConfiguredClientId_();
+  const clientIdValid = Boolean(clientId && /\.apps\.googleusercontent\.com$/i.test(clientId));
+  const superAdminRole = resolveUserRole_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+
+  const summary = {
+    primarySuperAdmin: PRIMARY_SUPER_ADMIN_EMAIL,
+    primarySuperAdminRoleResolved: superAdminRole,
+    googleClientIdConfigured: Boolean(clientId),
+    googleClientIdFormatValid: clientIdValid,
+    sheets: {
+      Links: ss.getSheetByName(SHEET_NAMES.LINKS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.LINKS).getLastRow() - 1) : -1,
+      Topics: ss.getSheetByName(SHEET_NAMES.TOPICS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.TOPICS).getLastRow() - 1) : -1,
+      Organizations: ss.getSheetByName(SHEET_NAMES.ORGS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.ORGS).getLastRow() - 1) : -1,
+      AuditLog: ss.getSheetByName(SHEET_NAMES.AUDIT) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.AUDIT).getLastRow() - 1) : -1,
+      Admins: ss.getSheetByName(SHEET_NAMES.ADMINS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.ADMINS).getLastRow() - 1) : -1,
+    },
+    tokeninfoReachable: false,
+  };
+
+  try {
+    const probe = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=probe', {
+      method: 'get',
+      muteHttpExceptions: true,
+    });
+    summary.tokeninfoReachable = probe.getResponseCode() === 400 || probe.getResponseCode() === 200;
+  } catch (err) {
+    summary.tokeninfoError = String(err && err.message ? err.message : err);
+  }
+
+  Logger.log(JSON.stringify(summary, null, 2));
+  return summary;
 }
 
 function ensureSheet_(ss, sheetName, headers) {
