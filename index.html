@@ -1615,12 +1615,11 @@
 
         <div class="header-right">
           <div class="header-auth-bar" id="header-auth-bar">
-            <button type="button" id="btn-open-auth" class="auth-login-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            <button type="button" id="btn-open-auth" class="auth-login-btn" title="เข้าสู่ระบบผู้ดูแลด้วยบัญชี Gmail">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.46-1.74 4.28-5.27 4.28-3.17 0-5.76-2.62-5.76-5.86s2.59-5.86 5.76-5.86c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.1 3.2 3 7.31 3 12.5s4.1 9.3 9.17 9.3c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.15-.16-1.75z" />
               </svg>
-              <span>เข้าสู่ระบบผู้ดูแล</span>
+              <span>เข้าสู่ระบบด้วย Google</span>
             </button>
             <div class="auth-user-chip" id="auth-user-chip" hidden>
               <span class="auth-user-email" id="auth-user-email"></span>
@@ -1874,7 +1873,7 @@
             <div class="form-field is-full">
               <label class="form-label">หมวดภารกิจ (เลือกได้มากกว่า 1 หมวด) <span class="req">*</span></label>
               <div id="link-topics-panel" class="checkbox-panel"></div>
-              <div class="inline-add-row">
+              <div class="inline-add-row" id="quick-topic-row">
                 <input type="text" id="quick-topic-input" class="form-input" maxlength="140" placeholder="เพิ่มหมวดภารกิจใหม่..." />
                 <button type="button" id="btn-quick-add-topic" class="btn btn-secondary">เพิ่มหมวด</button>
               </div>
@@ -1883,7 +1882,7 @@
             <div class="form-field is-full">
               <label class="form-label">กลุ่มหน่วยงานที่เกี่ยวข้อง (เลือกได้มากกว่า 1 หน่วยงาน) <span class="req">*</span></label>
               <div id="link-orgs-panel" class="checkbox-panel"></div>
-              <div class="inline-add-row">
+              <div class="inline-add-row" id="quick-org-row">
                 <input type="text" id="quick-org-input" class="form-input" maxlength="140" placeholder="เพิ่มชื่อหน่วยงานใหม่..." />
                 <button type="button" id="btn-quick-add-org" class="btn btn-secondary">เพิ่มหน่วยงาน</button>
               </div>
@@ -2030,7 +2029,7 @@
     <div id="auth-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div class="modal-dialog is-compact">
         <div class="modal-header">
-          <h2 class="modal-title" id="auth-modal-title">เข้าสู่ระบบสำหรับผู้ดูแล</h2>
+          <h2 class="modal-title" id="auth-modal-title">เข้าสู่ระบบด้วย Google (Gmail)</h2>
           <button type="button" class="icon-btn" data-close-modal="auth-modal" aria-label="ปิดหน้าต่าง">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18" />
@@ -2040,8 +2039,8 @@
         </div>
         <div class="modal-body">
           <p style="margin: 0; color: var(--ink-secondary); font-size: 0.9375rem;">
-            บุคคลทั่วไปสามารถค้นหาและเข้าใช้งานลิงก์ทั้งหมดได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
-            การเข้าสู่ระบบด้วยบัญชี Google ใช้เฉพาะผู้ดูแลที่ได้รับอนุมัติสิทธิ์เท่านั้น โดยตรวจสอบ Google ID Token และสิทธิ์ที่ฝั่ง Backend ทุกครั้ง
+            ใช้บัญชี Gmail เข้าสู่ระบบโดยตรง ไม่ต้องสมัครสมาชิก และไม่ต้องสร้างชื่อผู้ใช้หรือรหัสผ่าน
+            บุคคลทั่วไปสามารถค้นหาและเปิดลิงก์ทั้งหมดได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
           </p>
 
           <div id="auth-modal-setup" class="auth-setup-box" style="margin-top: 12px;" hidden></div>
@@ -2053,6 +2052,7 @@
           </div>
         </div>
         <div class="modal-footer">
+          <button type="button" id="btn-auth-modal-logout" class="btn btn-secondary" hidden>ออกจากบัญชีนี้</button>
           <button type="button" class="btn btn-secondary" data-close-modal="auth-modal">ปิด</button>
         </div>
       </div>
@@ -2072,12 +2072,12 @@
         </div>
         <div class="modal-body">
           <p class="form-hint" style="margin-top: 0;">
-            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Google ได้ทันที โดย Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
+            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Gmail ได้ทันที โดย Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
           </p>
 
           <form id="admin-grant-form" class="form-grid" novalidate style="margin-bottom: 12px;">
             <div class="form-field is-full">
-              <label class="form-label" for="admin-email-input">อีเมลบัญชี Google ที่ต้องการเพิ่มสิทธิ์ Admin <span class="req">*</span></label>
+              <label class="form-label" for="admin-email-input">อีเมลบัญชี Gmail ที่ต้องการเพิ่มสิทธิ์ Admin <span class="req">*</span></label>
               <div class="inline-add-row">
                 <input
                   type="email"
@@ -2895,6 +2895,20 @@
 
       let gsiRetryTimer = null;
 
+      function initGsiClientIfReady() {
+        if (state.gsiInitialized || !state.configuredGoogleAuth) return state.gsiInitialized;
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleCredentialResponse,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+          });
+          state.gsiInitialized = true;
+        }
+        return state.gsiInitialized;
+      }
+
       function renderGoogleSignInButton(retryCount) {
         const attempt = typeof retryCount === 'number' ? retryCount : 0;
         if (gsiRetryTimer) {
@@ -2902,6 +2916,10 @@
           gsiRetryTimer = null;
         }
         authModalStatusEl.hidden = true;
+        const modalLogoutBtn = document.getElementById('btn-auth-modal-logout');
+        if (modalLogoutBtn) {
+          modalLogoutBtn.hidden = !(state.auth.authenticated && !canEditLinks());
+        }
 
         if (!state.connectedBackend || !state.configuredGoogleAuth) {
           gsiContainerEl.hidden = true;
@@ -2915,7 +2933,7 @@
         gsiContainerEl.hidden = false;
         googleSignInBtnWrapEl.textContent = '';
 
-        if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        if (!initGsiClientIfReady()) {
           const waitMsg = document.createElement('p');
           waitMsg.className = 'form-hint';
           waitMsg.style.margin = '0';
@@ -2934,16 +2952,6 @@
             googleSignInBtnWrapEl.appendChild(waitMsg);
           }
           return;
-        }
-
-        if (!state.gsiInitialized) {
-          window.google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: handleGoogleCredentialResponse,
-            auto_select: false,
-            cancel_on_tap_outside: true,
-          });
-          state.gsiInitialized = true;
         }
 
         window.google.accounts.id.renderButton(googleSignInBtnWrapEl, {
@@ -3268,11 +3276,21 @@
 
         btnAddLinkEl.hidden = !canEdit;
         toggleShowHiddenWrapEl.hidden = !canEdit;
-        subrowAdminToolsEl.hidden = !canEdit;
-        btnManageGroupsEl.hidden = !canEdit;
+        subrowAdminToolsEl.hidden = !superAdmin;
+        btnManageGroupsEl.hidden = !superAdmin;
         btnManageAdminsEl.hidden = !superAdmin;
         btnHistoryEl.hidden = !superAdmin;
         btnTrashEl.hidden = !superAdmin;
+
+        const quickTopicRow = document.getElementById('quick-topic-row');
+        const quickOrgRow = document.getElementById('quick-org-row');
+        if (quickTopicRow) quickTopicRow.hidden = !superAdmin;
+        if (quickOrgRow) quickOrgRow.hidden = !superAdmin;
+
+        const modalLogoutBtn = document.getElementById('btn-auth-modal-logout');
+        if (modalLogoutBtn) {
+          modalLogoutBtn.hidden = !(signedIn && !canEdit);
+        }
 
         if (!canEdit && state.showHidden) {
           state.showHidden = false;
@@ -4133,6 +4151,21 @@
 
       btnOpenAuthEl.addEventListener('click', openAuthModal);
 
+      authUserChipEl.addEventListener('click', function () {
+        if (state.auth.authenticated && !canEditLinks()) {
+          openAuthModal();
+        }
+      });
+
+      const btnAuthModalLogoutEl = document.getElementById('btn-auth-modal-logout');
+      if (btnAuthModalLogoutEl) {
+        btnAuthModalLogoutEl.addEventListener('click', function () {
+          clearAuthSession(false);
+          renderGoogleSignInButton();
+          showToast('ออกจากบัญชีเดิมแล้ว กรุณาเลือกบัญชี Gmail ที่ได้รับสิทธิ์');
+        });
+      }
+
       btnAuthLogoutEl.addEventListener('click', function () {
         clearAuthSession(true);
         showToast('ออกจากระบบผู้ดูแลแล้ว');
@@ -4144,7 +4177,10 @@
       });
 
       btnManageGroupsEl.addEventListener('click', function () {
-        if (!canEditLinks()) return openAuthModal();
+        if (!isSuperAdmin()) {
+          showToast('การจัดการหมวดหมู่และหน่วยงานสงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
+          return;
+        }
         resetGroupForm();
         renderGroupsManageList();
         openModal('groups-modal');
@@ -4218,6 +4254,11 @@
       backToTopEl.addEventListener('click', function () {
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+      });
+
+      // Pre-initialize Google Identity Services silently (no popup) so login button renders instantly
+      window.addEventListener('load', function () {
+        initGsiClientIfReady();
       });
 
       // Initial render + load live Google Sheets data if APPS_SCRIPT_API_URL is configured

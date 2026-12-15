@@ -366,6 +366,14 @@ function doPost(e) {
       restore_topic: true,
       restore_org: true,
       list_audit_logs: true,
+      create_topic: true,
+      update_topic: true,
+      soft_delete_topic: true,
+      reorder_topics: true,
+      create_org: true,
+      update_org: true,
+      soft_delete_org: true,
+      reorder_orgs: true,
     };
 
     if (SUPER_ADMIN_ONLY_ACTIONS[action] && role !== ROLES.SUPER_ADMIN) {
