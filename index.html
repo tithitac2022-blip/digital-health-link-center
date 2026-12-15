@@ -24,6 +24,8 @@
       href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <!-- Google Identity Services (Sign in with Google — ID Token verified server-side) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <style>
       :root {
@@ -252,6 +254,226 @@
         color: rgba(209, 250, 229, 0.82);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+
+      /* Top-Right Admin Authentication Bar */
+      .header-auth-bar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 2px;
+      }
+
+      .auth-login-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        font-family: var(--font-display);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.16s ease, border-color 0.16s ease;
+      }
+
+      .auth-login-btn:hover {
+        background: rgba(255, 255, 255, 0.18);
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+
+      .auth-login-btn svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .auth-user-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(4, 50, 38, 0.55);
+        color: #ecfdf5;
+        font-size: 0.8125rem;
+        line-height: 1.3;
+      }
+
+      .auth-user-email {
+        max-width: 210px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+
+      .auth-role-tag {
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 5px;
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: #a7f3d0;
+        color: #043226;
+        white-space: nowrap;
+      }
+
+      .auth-role-tag.is-none {
+        background: rgba(255, 255, 255, 0.16);
+        color: #e2e8f0;
+      }
+
+      .auth-logout-btn {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: transparent;
+        color: #d1fae5;
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease;
+      }
+
+      .auth-logout-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+      }
+
+      /* Admin Management & Audit Diff Styles */
+      .gsi-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 18px 16px;
+        border-radius: 10px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-surface-subtle);
+        margin-top: 12px;
+        text-align: center;
+      }
+
+      .auth-setup-box {
+        padding: 12px 14px;
+        border-radius: 9px;
+        border: 1px solid #fde68a;
+        background: var(--warn-50);
+        color: #78350f;
+        font-size: 0.84375rem;
+        line-height: 1.5;
+        text-align: left;
+      }
+
+      .admin-status-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 5px;
+        font-family: var(--font-display);
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .admin-status-badge.is-active {
+        background: var(--emerald-50);
+        color: var(--emerald-900);
+        border: 1px solid #a7f3d0;
+      }
+
+      .admin-status-badge.is-revoked {
+        background: var(--danger-50);
+        color: var(--danger-700);
+        border: 1px solid #fecaca;
+      }
+
+      .admin-role-badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 5px;
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #1e293b;
+        border: 1px solid #cbd5e1;
+        margin-left: 6px;
+      }
+
+      .admin-role-badge.is-super {
+        background: var(--emerald-900);
+        color: #ffffff;
+        border-color: var(--emerald-900);
+      }
+
+      .admin-locked-note {
+        font-size: 0.78rem;
+        color: var(--ink-muted);
+        white-space: nowrap;
+      }
+
+      .audit-diff-details {
+        margin-top: 8px;
+      }
+
+      .audit-diff-details summary {
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--emerald-800);
+        user-select: none;
+      }
+
+      .audit-diff-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .audit-diff-box {
+        background: var(--bg-surface-subtle);
+        border: 1px solid var(--border-subtle);
+        border-radius: 7px;
+        padding: 8px 10px;
+      }
+
+      .audit-diff-label {
+        font-family: var(--font-display);
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--ink-secondary);
+        margin-bottom: 4px;
+      }
+
+      .audit-diff-pre {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        color: var(--ink-primary);
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 160px;
+        overflow-y: auto;
+      }
+
+      @media (max-width: 639px) {
+        .audit-diff-grid {
+          grid-template-columns: 1fr;
+        }
       }
 
       /* Toolbar */
@@ -1392,6 +1614,20 @@
         </div>
 
         <div class="header-right">
+          <div class="header-auth-bar" id="header-auth-bar">
+            <button type="button" id="btn-open-auth" class="auth-login-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>เข้าสู่ระบบผู้ดูแล</span>
+            </button>
+            <div class="auth-user-chip" id="auth-user-chip" hidden>
+              <span class="auth-user-email" id="auth-user-email"></span>
+              <span class="auth-role-tag" id="auth-user-role"></span>
+            </div>
+            <button type="button" id="btn-auth-logout" class="auth-logout-btn" hidden>ออกจากระบบ</button>
+          </div>
           <div class="header-summary" aria-label="สรุปจำนวนหมวดหมู่และระบบงานราชการที่ไม่ซ้ำกัน">
             <div class="summary-item">
               <span class="summary-value" id="total-groups">0</span>
@@ -1474,7 +1710,7 @@
               </button>
             </div>
 
-            <button type="button" id="btn-add-link" class="btn btn-primary">
+            <button type="button" id="btn-add-link" class="btn btn-primary" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14" />
                 <path d="M5 12h14" />
@@ -1487,14 +1723,14 @@
         <div class="toolbar-subrow">
           <div class="subrow-left">
             <div class="search-meta" id="search-meta" aria-live="polite"></div>
-            <label class="toggle-hidden-label">
+            <label class="toggle-hidden-label" id="toggle-show-hidden-wrap" hidden>
               <input type="checkbox" id="toggle-show-hidden" />
               <span>แสดงรายการที่ปิดการแสดงผล</span>
             </label>
           </div>
 
-          <div class="subrow-tools">
-            <button type="button" id="btn-manage-groups" class="text-tool-btn">
+          <div class="subrow-tools" id="subrow-admin-tools" hidden>
+            <button type="button" id="btn-manage-groups" class="text-tool-btn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 7h18" />
                 <path d="M3 12h18" />
@@ -1502,14 +1738,23 @@
               </svg>
               <span>จัดการหมวดหมู่ / หน่วยงาน</span>
             </button>
-            <button type="button" id="btn-history" class="text-tool-btn">
+            <button type="button" id="btn-manage-admins" class="text-tool-btn" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M19 8v6" />
+                <path d="M22 11h-6" />
+              </svg>
+              <span>จัดการผู้ดูแลระบบ</span>
+            </button>
+            <button type="button" id="btn-history" class="text-tool-btn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />
                 <polyline points="12 7 12 12 15 15" />
               </svg>
               <span>ประวัติการแก้ไข</span>
             </button>
-            <button type="button" id="btn-trash" class="text-tool-btn">
+            <button type="button" id="btn-trash" class="text-tool-btn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="3 6 5 6 21 6" />
                 <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -1650,8 +1895,8 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label" for="link-actor">ผู้บันทึก / ปรับปรุง (ไม่บังคับ)</label>
-              <input type="text" id="link-actor" class="form-input" maxlength="80" placeholder="เจ้าหน้าที่สาธารณสุข" />
+              <label class="form-label" for="link-actor">ผู้ดำเนินการ (ยืนยันจากบัญชี Google)</label>
+              <input type="text" id="link-actor" class="form-input" readonly placeholder="ยืนยันอัตโนมัติจาก Google ID Token" />
             </div>
 
             <div class="form-field is-full">
@@ -1781,6 +2026,82 @@
       </div>
     </div>
 
+    <!-- Modal 6: Sign in with Google (Admin / Super Admin) -->
+    <div id="auth-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-dialog is-compact">
+        <div class="modal-header">
+          <h2 class="modal-title" id="auth-modal-title">เข้าสู่ระบบสำหรับผู้ดูแล</h2>
+          <button type="button" class="icon-btn" data-close-modal="auth-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p style="margin: 0; color: var(--ink-secondary); font-size: 0.9375rem;">
+            บุคคลทั่วไปสามารถค้นหาและเข้าใช้งานลิงก์ทั้งหมดได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
+            การเข้าสู่ระบบด้วยบัญชี Google ใช้เฉพาะผู้ดูแลที่ได้รับอนุมัติสิทธิ์เท่านั้น โดยตรวจสอบ Google ID Token และสิทธิ์ที่ฝั่ง Backend ทุกครั้ง
+          </p>
+
+          <div id="auth-modal-setup" class="auth-setup-box" style="margin-top: 12px;" hidden></div>
+          <div id="auth-modal-status" class="notice-banner" style="margin-top: 12px; margin-bottom: 0;" hidden></div>
+
+          <div id="gsi-container" class="gsi-wrap">
+            <div id="google-signin-button-wrap"></div>
+            <p class="form-hint" style="margin: 0;">Super Admin หลัก: digitalhealthnayok@gmail.com และ Admin ที่ได้รับอนุมัติ</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="auth-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 7: Admin Management (Super Admin Only) -->
+    <div id="admins-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="admins-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="admins-modal-title">จัดการผู้ดูแลระบบ (Admin Management)</h2>
+          <button type="button" class="icon-btn" data-close-modal="admins-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="form-hint" style="margin-top: 0;">
+            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Google ได้ทันที โดย Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
+          </p>
+
+          <form id="admin-grant-form" class="form-grid" novalidate style="margin-bottom: 12px;">
+            <div class="form-field is-full">
+              <label class="form-label" for="admin-email-input">อีเมลบัญชี Google ที่ต้องการเพิ่มสิทธิ์ Admin <span class="req">*</span></label>
+              <div class="inline-add-row">
+                <input
+                  type="email"
+                  id="admin-email-input"
+                  class="form-input"
+                  maxlength="160"
+                  required
+                  placeholder="example@gmail.com"
+                  autocomplete="off"
+                />
+                <button type="submit" id="btn-grant-admin" class="btn btn-primary">เพิ่มสิทธิ์ Admin</button>
+              </div>
+              <span class="form-error" id="admin-form-error" hidden></span>
+            </div>
+          </form>
+
+          <ul id="admins-list" class="manage-list"></ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="admins-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
@@ -1789,13 +2110,15 @@
 
       /**
        * =========================================================================
-       * การเชื่อมต่อฐานข้อมูลกลาง Google Sheets ผ่าน Google Apps Script
-       * วาง Web App URL (ลงท้ายด้วย /exec) จาก Google Apps Script ด้านล่างนี้
-       * เมื่อวาง URL แล้ว การเพิ่ม แก้ไข ลบ และกู้คืนทั้งหมดจะบันทึกลง Google Sheets
-       * และมีผลกับผู้ใช้งานทุกคนทันที (ไม่ใช้ Local Storage เป็นฐานข้อมูลหลัก)
+       * การเชื่อมต่อฐานข้อมูลกลาง Google Sheets + ระบบยืนยันตัวตน Google (RBAC)
+       * - APPS_SCRIPT_API_URL: Web App URL (/exec) จาก Google Apps Script
+       * - GOOGLE_CLIENT_ID:    OAuth 2.0 Web Client ID (ค่าสาธารณะ ไม่ใช่ Client Secret)
+       * ห้ามใส่ Client Secret หรือข้อมูลลับใด ๆ ในไฟล์นี้เด็ดขาด
+       * สิทธิ์ผู้ดูแลระบบตรวจสอบจาก Google ID Token ที่ฝั่ง Backend ทุกครั้ง
        * =========================================================================
        */
       const APPS_SCRIPT_API_URL = '';
+      const GOOGLE_CLIENT_ID = '';
 
       /**
        * ข้อมูลตั้งต้น (Seed Data) — 11 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 75 ระบบงานราชการที่ตรวจสอบแล้ว
@@ -2128,23 +2451,13 @@
 
       const VIEW_MODE_KEY = 'dhlc_view_mode_pref';
 
-      // Application State (In-memory synced with Google Sheets via Apps Script; NOT stored in localStorage)
+      // Application State (In-memory synced with Google Sheets via Apps Script; auth token kept strictly in JS memory, NEVER in localStorage)
       const state = {
         links: SEED_LINKS.map(function (x) { return Object.assign({}, x, { topics: x.topics.slice(), orgs: x.orgs.slice() }); }),
         topics: SEED_TOPICS.map(function (x) { return Object.assign({}, x); }),
         orgs: SEED_ORGS.map(function (x) { return Object.assign({}, x); }),
-        auditLogs: [
-          {
-            id: 'log-init',
-            timestamp: '2026-12-04T09:00:00.000Z',
-            action: 'ตั้งค่าข้อมูลตั้งต้น',
-            entityType: 'system',
-            entityId: 'seed',
-            entityName: 'ชุดข้อมูลระบบงานสุขภาพดิจิทัล',
-            detail: 'โหลดข้อมูลระบบงานราชการตั้งต้น ' + SEED_LINKS.length + ' รายการ',
-            actor: 'กลุ่มงานสุขภาพดิจิทัล สสจ.นครนายก',
-          },
-        ],
+        auditLogs: [],
+        admins: [],
         lastUpdated: '2026-12-04T09:00:00.000Z',
         viewMode: loadSavedViewMode(),
         showHidden: false,
@@ -2154,6 +2467,16 @@
         clientToken: createSessionToken(),
         pendingConfirmFn: null,
         connectedBackend: Boolean(APPS_SCRIPT_API_URL && APPS_SCRIPT_API_URL.trim()),
+        configuredGoogleAuth: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID.trim()),
+        gsiInitialized: false,
+        auth: {
+          idToken: '',
+          authenticated: false,
+          email: '',
+          name: '',
+          picture: '',
+          role: 'none', // 'super_admin' | 'admin' | 'none' — populated ONLY from Backend response
+        },
       };
 
       // DOM References
@@ -2167,6 +2490,13 @@
       const searchKbdEl = document.getElementById('search-kbd');
       const searchMetaEl = document.getElementById('search-meta');
       const toggleShowHiddenEl = document.getElementById('toggle-show-hidden');
+      const toggleShowHiddenWrapEl = document.getElementById('toggle-show-hidden-wrap');
+      const subrowAdminToolsEl = document.getElementById('subrow-admin-tools');
+      const btnAddLinkEl = document.getElementById('btn-add-link');
+      const btnManageGroupsEl = document.getElementById('btn-manage-groups');
+      const btnManageAdminsEl = document.getElementById('btn-manage-admins');
+      const btnHistoryEl = document.getElementById('btn-history');
+      const btnTrashEl = document.getElementById('btn-trash');
       const trashBtnLabelEl = document.getElementById('trash-btn-label');
       const emptyStateEl = document.getElementById('empty-state');
       const emptyDescEl = document.getElementById('empty-desc');
@@ -2174,6 +2504,22 @@
       const backToTopEl = document.getElementById('back-to-top');
       const modeButtons = Array.from(document.querySelectorAll('.mode-btn[data-mode]'));
       const toastStackEl = document.getElementById('toast-stack');
+
+      // Auth & Admin Management DOM
+      const btnOpenAuthEl = document.getElementById('btn-open-auth');
+      const authUserChipEl = document.getElementById('auth-user-chip');
+      const authUserEmailEl = document.getElementById('auth-user-email');
+      const authUserRoleEl = document.getElementById('auth-user-role');
+      const btnAuthLogoutEl = document.getElementById('btn-auth-logout');
+      const authModalSetupEl = document.getElementById('auth-modal-setup');
+      const authModalStatusEl = document.getElementById('auth-modal-status');
+      const gsiContainerEl = document.getElementById('gsi-container');
+      const googleSignInBtnWrapEl = document.getElementById('google-signin-button-wrap');
+      const adminGrantFormEl = document.getElementById('admin-grant-form');
+      const adminEmailInputEl = document.getElementById('admin-email-input');
+      const btnGrantAdminEl = document.getElementById('btn-grant-admin');
+      const adminFormErrorEl = document.getElementById('admin-form-error');
+      const adminsListEl = document.getElementById('admins-list');
 
       // Link Modal DOM
       const linkFormEl = document.getElementById('link-form');
@@ -2356,8 +2702,72 @@
       }
 
       /* =========================================================================
-       * Google Apps Script API Layer (with In-Memory Fallback for Unconfigured Preview)
+       * Google Identity Services & Backend RBAC API Layer
+       * - Google ID Token held strictly in JS memory (NEVER localStorage)
+       * - Role & permissions verified exclusively by Backend on every request
        * ======================================================================= */
+
+      function canEditLinks() {
+        return (
+          state.auth.authenticated &&
+          Boolean(state.auth.idToken) &&
+          (state.auth.role === 'super_admin' || state.auth.role === 'admin')
+        );
+      }
+
+      function isSuperAdmin() {
+        return (
+          state.auth.authenticated &&
+          Boolean(state.auth.idToken) &&
+          state.auth.role === 'super_admin'
+        );
+      }
+
+      function roleDisplayLabel(role) {
+        if (role === 'super_admin') return 'Super Admin';
+        if (role === 'admin') return 'Admin';
+        return 'ไม่มีสิทธิ์ผู้ดูแล';
+      }
+
+      function applyServerAuth(auth) {
+        if (!auth || typeof auth !== 'object') return;
+        state.auth.authenticated = Boolean(auth.authenticated);
+        state.auth.email = String(auth.email || '');
+        state.auth.name = String(auth.name || '');
+        state.auth.picture = String(auth.picture || '');
+        state.auth.role =
+          auth.role === 'super_admin' || auth.role === 'admin' ? auth.role : 'none';
+      }
+
+      function clearAuthSession(reloadPublic) {
+        state.auth.idToken = '';
+        state.auth.authenticated = false;
+        state.auth.email = '';
+        state.auth.name = '';
+        state.auth.picture = '';
+        state.auth.role = 'none';
+        state.admins = [];
+        state.auditLogs = [];
+        state.showHidden = false;
+        toggleShowHiddenEl.checked = false;
+
+        ['link-modal', 'groups-modal', 'trash-modal', 'history-modal', 'admins-modal', 'confirm-modal'].forEach(
+          function (id) {
+            closeModal(id);
+          }
+        );
+
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          try {
+            window.google.accounts.id.disableAutoSelect();
+          } catch (_) {}
+        }
+
+        renderAll();
+        if (reloadPublic && state.connectedBackend) {
+          loadFromBackend();
+        }
+      }
 
       function applyServerData(data) {
         if (!data) return;
@@ -2365,6 +2775,7 @@
         if (Array.isArray(data.topics)) state.topics = data.topics;
         if (Array.isArray(data.orgs)) state.orgs = data.orgs;
         if (Array.isArray(data.auditLogs)) state.auditLogs = data.auditLogs;
+        if (Array.isArray(data.admins)) state.admins = data.admins;
         if (data.lastUpdated) state.lastUpdated = data.lastUpdated;
       }
 
@@ -2378,31 +2789,156 @@
           const json = await resp.json();
           if (!json.ok) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
 
-          const isEmptySheet =
-            (!json.data.links || json.data.links.length === 0) &&
-            (!json.data.topics || json.data.topics.length === 0);
-
-          if (isEmptySheet) {
-            await sendMutation({
-              action: 'bootstrap_seed',
-              topics: SEED_TOPICS,
-              orgs: SEED_ORGS,
-              links: SEED_LINKS,
-              actor: 'ระบบตั้งค่าเริ่มต้น',
-            }, true);
-            showToast('นำเข้าข้อมูลตั้งต้นลง Google Sheets เรียบร้อยแล้ว');
-          } else {
+          if (json.data && Array.isArray(json.data.links) && json.data.links.length > 0) {
             applyServerData(json.data);
             renderAll();
           }
         } catch (err) {
-          showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้: ' + err.message, true);
+          showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลกลางได้: ' + err.message, true);
         }
       }
 
+      async function verifySessionWithBackend(idToken) {
+        if (!state.connectedBackend) {
+          showToast('ยังไม่ได้เชื่อมต่อ Backend URL (APPS_SCRIPT_API_URL)', true);
+          return false;
+        }
+        state.auth.idToken = String(idToken || '').trim();
+        if (!state.auth.idToken) return false;
+
+        authModalStatusEl.hidden = false;
+        authModalStatusEl.textContent = 'กำลังตรวจสอบ Google ID Token และสิทธิ์ผู้ดูแลกับ Backend...';
+
+        try {
+          const resp = await fetch(APPS_SCRIPT_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'auth_me',
+              idToken: state.auth.idToken,
+              clientToken: state.clientToken,
+            }),
+            redirect: 'follow',
+          });
+          const json = await resp.json();
+          if (!json.ok) {
+            clearAuthSession(false);
+            authModalStatusEl.hidden = false;
+            authModalStatusEl.textContent = json.error || 'ไม่สามารถยืนยันตัวตนได้';
+            showToast(json.error || 'ไม่สามารถยืนยันตัวตนได้', true);
+            return false;
+          }
+
+          applyServerAuth(json.auth);
+          if (json.data) {
+            const isEmptySheet =
+              (!json.data.links || json.data.links.length === 0) &&
+              (!json.data.topics || json.data.topics.length === 0);
+
+            if (isEmptySheet && state.auth.role === 'super_admin') {
+              await sendMutation(
+                {
+                  action: 'bootstrap_seed',
+                  topics: SEED_TOPICS,
+                  orgs: SEED_ORGS,
+                  links: SEED_LINKS,
+                },
+                true
+              );
+            } else if (!isEmptySheet) {
+              applyServerData(json.data);
+            }
+          }
+
+          renderAll();
+
+          if (state.auth.role === 'super_admin' || state.auth.role === 'admin') {
+            authModalStatusEl.hidden = true;
+            closeModal('auth-modal');
+            showToast('เข้าสู่ระบบสำเร็จ: ' + state.auth.email + ' (' + roleDisplayLabel(state.auth.role) + ')');
+          } else {
+            authModalStatusEl.hidden = false;
+            authModalStatusEl.textContent =
+              'เข้าสู่ระบบด้วย ' +
+              state.auth.email +
+              ' แล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ กรุณาติดต่อ Super Admin (digitalhealthnayok@gmail.com)';
+            showToast('บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ', true);
+          }
+          return true;
+        } catch (err) {
+          clearAuthSession(false);
+          authModalStatusEl.hidden = false;
+          authModalStatusEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend เพื่อตรวจสอบสิทธิ์ได้: ' + err.message;
+          showToast('ไม่สามารถตรวจสอบสิทธิ์กับ Backend ได้', true);
+          return false;
+        }
+      }
+
+      function handleGoogleCredentialResponse(response) {
+        if (!response || !response.credential) {
+          showToast('ไม่ได้รับ Google ID Token จาก Google Sign-In', true);
+          return;
+        }
+        verifySessionWithBackend(response.credential);
+      }
+
+      function renderGoogleSignInButton() {
+        authModalStatusEl.hidden = true;
+
+        if (!state.connectedBackend || !state.configuredGoogleAuth) {
+          gsiContainerEl.hidden = true;
+          authModalSetupEl.hidden = false;
+          authModalSetupEl.textContent =
+            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL และ GOOGLE_CLIENT_ID ในไฟล์ index.html (และ Script Properties ใน Google Apps Script) — ระบบไม่อนุญาตให้แก้ไขข้อมูลหรือยืนยันสิทธิ์เฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเปิดใช้งาน Sign in with Google และ RBAC อย่างสมบูรณ์';
+          return;
+        }
+
+        authModalSetupEl.hidden = true;
+        gsiContainerEl.hidden = false;
+        googleSignInBtnWrapEl.textContent = '';
+
+        if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+          const waitMsg = document.createElement('p');
+          waitMsg.className = 'form-hint';
+          waitMsg.style.margin = '0';
+          waitMsg.textContent = 'กำลังโหลดบริการ Sign in with Google กรุณารอสักครู่หรือเปิดหน้าต่างนี้อีกครั้ง...';
+          googleSignInBtnWrapEl.appendChild(waitMsg);
+          return;
+        }
+
+        if (!state.gsiInitialized) {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleCredentialResponse,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+          });
+          state.gsiInitialized = true;
+        }
+
+        window.google.accounts.id.renderButton(googleSignInBtnWrapEl, {
+          theme: 'outline',
+          size: 'large',
+          shape: 'rectangular',
+          text: 'signin_with',
+          locale: 'th',
+          width: 280,
+        });
+      }
+
       async function sendMutation(payload, bypassCooldown) {
+        if (!state.connectedBackend) {
+          showToast('ยังไม่ได้เชื่อมต่อ Backend สำหรับตรวจสอบสิทธิ์และบันทึกข้อมูล', true);
+          return false;
+        }
+        if (!state.auth.idToken || !canEditLinks()) {
+          showToast('กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลที่ได้รับสิทธิ์ก่อนดำเนินการ', true);
+          openAuthModal();
+          return false;
+        }
+
         const now = Date.now();
-        if (!bypassCooldown && now - state.lastSubmitAt < 750) {
+        if (!bypassCooldown && now - state.lastSubmitAt < 650) {
           showToast('กรุณารอสักครู่ก่อนส่งคำขอถัดไป', true);
           return false;
         }
@@ -2412,31 +2948,37 @@
         state.lastSubmitAt = now;
 
         try {
-          if (state.connectedBackend) {
-            const body = Object.assign({}, payload, {
-              clientToken: state.clientToken,
-              honeypot: linkHpEl ? linkHpEl.value : '',
-            });
-            const resp = await fetch(APPS_SCRIPT_API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(body),
-              redirect: 'follow',
-            });
-            const json = await resp.json();
-            if (!json.ok) {
-              throw new Error(json.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
-            }
-            applyServerData(json.data);
-            renderAll();
-            if (json.message) showToast(json.message);
-            return true;
+          const body = Object.assign({}, payload, {
+            idToken: state.auth.idToken,
+            clientToken: state.clientToken,
+            honeypot: linkHpEl ? linkHpEl.value : '',
+          });
+          const resp = await fetch(APPS_SCRIPT_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(body),
+            redirect: 'follow',
+          });
+          const json = await resp.json();
+
+          if (json.auth) {
+            applyServerAuth(json.auth);
           }
 
-          // โหมดทดสอบหน้าเว็บก่อนตั้งค่า APPS_SCRIPT_API_URL (ทำงานในหน่วยความจำเท่านั้น ไม่เก็บใน LocalStorage)
-          const msg = applyLocalSimulation(payload);
+          if (!json.ok) {
+            if (json.status === 401) {
+              clearAuthSession(true);
+            } else if (json.status === 403 && !canEditLinks()) {
+              clearAuthSession(true);
+            } else {
+              renderAll();
+            }
+            throw new Error(json.error || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+          }
+
+          applyServerData(json.data);
           renderAll();
-          if (msg) showToast(msg);
+          if (json.message) showToast(json.message);
           return true;
         } catch (err) {
           showToast(err.message || 'ไม่สามารถบันทึกข้อมูลได้', true);
@@ -2444,196 +2986,6 @@
         } finally {
           state.isSaving = false;
         }
-      }
-
-      function applyLocalSimulation(payload) {
-        const nowIso = new Date().toISOString();
-        const actor = sanitizeInputText(payload.actor || 'เจ้าหน้าที่สาธารณสุข', 80) || 'เจ้าหน้าที่สาธารณสุข';
-        const action = payload.action;
-
-        function pushAudit(act, entityType, entityId, entityName, detail) {
-          state.auditLogs.unshift({
-            id: 'log-' + Math.random().toString(36).slice(2, 9),
-            timestamp: nowIso,
-            action: act,
-            entityType: entityType,
-            entityId: entityId,
-            entityName: entityName,
-            detail: detail,
-            actor: actor,
-          });
-          state.lastUpdated = nowIso;
-        }
-
-        if (action === 'create_link') {
-          const item = payload.item;
-          const dup = findDuplicateUrl(item.url, '');
-          if (dup) throw new Error('URL นี้มีอยู่ในระบบแล้ว (' + dup.name + ')');
-          const id = 'lnk-' + Math.random().toString(36).slice(2, 9);
-          state.links.push({
-            id: id,
-            name: item.name,
-            url: item.url,
-            description: item.description || '',
-            topics: item.topics.slice(),
-            orgs: item.orgs.slice(),
-            ownerOrg: item.ownerOrg,
-            orgLevel: item.orgLevel,
-            visible: item.visible !== false,
-            sortOrder: Number(item.sortOrder) || state.links.length + 1,
-            isDeleted: false,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-            deletedAt: '',
-          });
-          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
-          pushAudit('เพิ่มลิงก์', 'link', id, item.name, 'เพิ่มระบบใหม่ (' + item.ownerOrg + ')');
-          return 'เพิ่มลิงก์เรียบร้อยแล้ว';
-        }
-
-        if (action === 'update_link') {
-          const item = payload.item;
-          const dup = findDuplicateUrl(item.url, item.id);
-          if (dup) throw new Error('URL ซ้ำกับรายการที่มีอยู่แล้ว (' + dup.name + ')');
-          const target = state.links.find(function (l) { return l.id === item.id; });
-          if (!target) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
-          Object.assign(target, {
-            name: item.name,
-            url: item.url,
-            description: item.description || '',
-            topics: item.topics.slice(),
-            orgs: item.orgs.slice(),
-            ownerOrg: item.ownerOrg,
-            orgLevel: item.orgLevel,
-            visible: item.visible !== false,
-            sortOrder: Number(item.sortOrder) || target.sortOrder,
-            updatedAt: nowIso,
-          });
-          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
-          pushAudit('แก้ไขลิงก์', 'link', target.id, target.name, 'ปรับปรุงข้อมูลระบบงาน');
-          return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
-        }
-
-        if (action === 'toggle_link_visibility') {
-          const target = state.links.find(function (l) { return l.id === payload.id; });
-          if (!target) throw new Error('ไม่พบรายการลิงก์');
-          target.visible = Boolean(payload.visible);
-          target.updatedAt = nowIso;
-          pushAudit(target.visible ? 'เปิดการแสดงลิงก์' : 'ปิดการแสดงลิงก์', 'link', target.id, target.name, target.visible ? 'เปลี่ยนสถานะเป็นแสดงผล' : 'เปลี่ยนสถานะเป็นซ่อนชั่วคราว');
-          return target.visible ? 'เปิดการแสดงลิงก์แล้ว' : 'ปิดการแสดงลิงก์แล้ว';
-        }
-
-        if (action === 'soft_delete_link') {
-          const target = state.links.find(function (l) { return l.id === payload.id; });
-          if (!target) throw new Error('ไม่พบรายการที่ต้องการลบ');
-          target.isDeleted = true;
-          target.deletedAt = nowIso;
-          target.updatedAt = nowIso;
-          pushAudit('ย้ายลงถังขยะ', 'link', target.id, target.name, 'Soft Delete (สามารถกู้คืนได้)');
-          return 'ย้ายรายการลงถังขยะเรียบร้อยแล้ว';
-        }
-
-        if (action === 'restore_link') {
-          const target = state.links.find(function (l) { return l.id === payload.id; });
-          if (!target) throw new Error('ไม่พบรายการในถังขยะ');
-          const dup = findDuplicateUrl(target.url, target.id);
-          if (dup) throw new Error('ไม่สามารถกู้คืนได้ เนื่องจากมี URL นี้อยู่ในระบบแล้ว');
-          target.isDeleted = false;
-          target.deletedAt = '';
-          target.updatedAt = nowIso;
-          pushAudit('กู้คืนรายการ', 'link', target.id, target.name, 'กู้คืนจากถังขยะ');
-          return 'กู้คืนรายการเรียบร้อยแล้ว';
-        }
-
-        if (action === 'reorder_links') {
-          const map = {};
-          payload.order.forEach(function (id, idx) { map[id] = idx + 1; });
-          state.links.forEach(function (l) {
-            if (map[l.id]) {
-              l.sortOrder = map[l.id];
-              l.updatedAt = nowIso;
-            }
-          });
-          state.links.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
-          pushAudit('จัดลำดับลิงก์', 'link', 'reorder', 'รายการระบบงาน', 'ปรับลำดับการแสดงผล');
-          return 'ปรับลำดับการแสดงผลแล้ว';
-        }
-
-        if (action === 'create_topic' || action === 'create_org') {
-          const isTopic = action === 'create_topic';
-          const list = isTopic ? state.topics : state.orgs;
-          const title = payload.item.title;
-          const dup = list.find(function (g) { return !g.isDeleted && g.title.toLowerCase() === title.toLowerCase(); });
-          if (dup) throw new Error('มีชื่อนี้อยู่ในระบบแล้ว');
-          const id = (isTopic ? 'topic-' : 'org-') + Math.random().toString(36).slice(2, 8);
-          list.push({
-            id: id,
-            title: title,
-            subtitle: payload.item.subtitle || '',
-            icon: isTopic ? 'topic-hospital' : 'org-external',
-            keywords: title + ' ' + (payload.item.subtitle || ''),
-            sortOrder: list.length + 1,
-            isDeleted: false,
-            updatedAt: nowIso,
-            deletedAt: '',
-          });
-          pushAudit(isTopic ? 'เพิ่มหมวดภารกิจ' : 'เพิ่มหน่วยงาน', isTopic ? 'topic' : 'org', id, title, payload.item.subtitle || 'สร้างรายการใหม่');
-          return isTopic ? 'เพิ่มหมวดภารกิจเรียบร้อยแล้ว' : 'เพิ่มหน่วยงานเรียบร้อยแล้ว';
-        }
-
-        if (action === 'update_topic' || action === 'update_org') {
-          const isTopic = action === 'update_topic';
-          const list = isTopic ? state.topics : state.orgs;
-          const target = list.find(function (g) { return g.id === payload.item.id; });
-          if (!target) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
-          target.title = payload.item.title;
-          target.subtitle = payload.item.subtitle || '';
-          target.updatedAt = nowIso;
-          pushAudit(isTopic ? 'แก้ไขหมวดภารกิจ' : 'แก้ไขหน่วยงาน', isTopic ? 'topic' : 'org', target.id, target.title, 'ปรับปรุงชื่อหรือคำอธิบาย');
-          return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
-        }
-
-        if (action === 'soft_delete_topic' || action === 'soft_delete_org') {
-          const isTopic = action === 'soft_delete_topic';
-          const list = isTopic ? state.topics : state.orgs;
-          const target = list.find(function (g) { return g.id === payload.id; });
-          if (!target) throw new Error('ไม่พบรายการที่ต้องการลบ');
-          target.isDeleted = true;
-          target.deletedAt = nowIso;
-          target.updatedAt = nowIso;
-          pushAudit('ย้ายลงถังขยะ', isTopic ? 'topic' : 'org', target.id, target.title, 'Soft Delete');
-          return 'ย้ายลงถังขยะเรียบร้อยแล้ว';
-        }
-
-        if (action === 'restore_topic' || action === 'restore_org') {
-          const isTopic = action === 'restore_topic';
-          const list = isTopic ? state.topics : state.orgs;
-          const target = list.find(function (g) { return g.id === payload.id; });
-          if (!target) throw new Error('ไม่พบรายการในถังขยะ');
-          target.isDeleted = false;
-          target.deletedAt = '';
-          target.updatedAt = nowIso;
-          pushAudit('กู้คืนรายการ', isTopic ? 'topic' : 'org', target.id, target.title, 'กู้คืนจากถังขยะ');
-          return 'กู้คืนรายการเรียบร้อยแล้ว';
-        }
-
-        if (action === 'reorder_topics' || action === 'reorder_orgs') {
-          const isTopic = action === 'reorder_topics';
-          const list = isTopic ? state.topics : state.orgs;
-          const map = {};
-          payload.order.forEach(function (id, idx) { map[id] = idx + 1; });
-          list.forEach(function (g) {
-            if (map[g.id]) {
-              g.sortOrder = map[g.id];
-              g.updatedAt = nowIso;
-            }
-          });
-          list.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
-          pushAudit('จัดลำดับหมวดหมู่', isTopic ? 'topic' : 'org', 'reorder', isTopic ? 'หมวดภารกิจ' : 'หน่วยงาน', 'ปรับลำดับการแสดงผล');
-          return 'ปรับลำดับเรียบร้อยแล้ว';
-        }
-
-        return 'บันทึกข้อมูลเรียบร้อยแล้ว';
       }
 
       /* =========================================================================
@@ -2789,76 +3141,78 @@
 
           anchor.appendChild(bodySpan);
           anchor.insertAdjacentHTML('beforeend', ICONS.ext);
+          li.appendChild(anchor);
 
-          // Inline Action Controls: Reorder, Visibility Toggle, Edit, Delete
-          const actions = document.createElement('div');
-          actions.className = 'item-actions';
+          // Inline Action Controls: Rendered ONLY for Backend-verified Admin / Super Admin
+          if (canEditLinks()) {
+            const actions = document.createElement('div');
+            actions.className = 'item-actions';
 
-          if (!query && visibleLinks.length > 1) {
-            const upBtn = document.createElement('button');
-            upBtn.type = 'button';
-            upBtn.className = 'icon-btn';
-            upBtn.title = 'เลื่อนขึ้น';
-            upBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ขึ้น');
-            upBtn.disabled = index === 0;
-            upBtn.innerHTML = ICONS.up;
-            upBtn.addEventListener('click', function () {
-              moveLinkWithinGroup(item.id, visibleLinks, -1);
+            if (!query && visibleLinks.length > 1) {
+              const upBtn = document.createElement('button');
+              upBtn.type = 'button';
+              upBtn.className = 'icon-btn';
+              upBtn.title = 'เลื่อนขึ้น';
+              upBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ขึ้น');
+              upBtn.disabled = index === 0;
+              upBtn.innerHTML = ICONS.up;
+              upBtn.addEventListener('click', function () {
+                moveLinkWithinGroup(item.id, visibleLinks, -1);
+              });
+
+              const downBtn = document.createElement('button');
+              downBtn.type = 'button';
+              downBtn.className = 'icon-btn';
+              downBtn.title = 'เลื่อนลง';
+              downBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ลง');
+              downBtn.disabled = index === visibleLinks.length - 1;
+              downBtn.innerHTML = ICONS.down;
+              downBtn.addEventListener('click', function () {
+                moveLinkWithinGroup(item.id, visibleLinks, 1);
+              });
+
+              actions.appendChild(upBtn);
+              actions.appendChild(downBtn);
+            }
+
+            const visBtn = document.createElement('button');
+            visBtn.type = 'button';
+            visBtn.className = 'icon-btn';
+            visBtn.title = item.visible ? 'ซ่อนลิงก์นี้' : 'เปิดการแสดงลิงก์นี้';
+            visBtn.setAttribute('aria-label', visBtn.title);
+            visBtn.innerHTML = item.visible ? ICONS.eye : ICONS.eyeOff;
+            visBtn.addEventListener('click', function () {
+              sendMutation({ action: 'toggle_link_visibility', id: item.id, visible: !item.visible });
             });
 
-            const downBtn = document.createElement('button');
-            downBtn.type = 'button';
-            downBtn.className = 'icon-btn';
-            downBtn.title = 'เลื่อนลง';
-            downBtn.setAttribute('aria-label', 'เลื่อน ' + item.name + ' ลง');
-            downBtn.disabled = index === visibleLinks.length - 1;
-            downBtn.innerHTML = ICONS.down;
-            downBtn.addEventListener('click', function () {
-              moveLinkWithinGroup(item.id, visibleLinks, 1);
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'icon-btn';
+            editBtn.title = 'แก้ไขลิงก์';
+            editBtn.setAttribute('aria-label', 'แก้ไข ' + item.name);
+            editBtn.innerHTML = ICONS.edit;
+            editBtn.addEventListener('click', function () {
+              openLinkModal(item);
             });
 
-            actions.appendChild(upBtn);
-            actions.appendChild(downBtn);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn is-danger';
+            delBtn.title = 'ย้ายลงถังขยะ';
+            delBtn.setAttribute('aria-label', 'ลบ ' + item.name);
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.addEventListener('click', function () {
+              openConfirmModal('ต้องการย้ายลิงก์ "' + item.name + '" ลงถังขยะใช่หรือไม่?', function () {
+                sendMutation({ action: 'soft_delete_link', id: item.id });
+              });
+            });
+
+            actions.appendChild(visBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+            li.appendChild(actions);
           }
 
-          const visBtn = document.createElement('button');
-          visBtn.type = 'button';
-          visBtn.className = 'icon-btn';
-          visBtn.title = item.visible ? 'ซ่อนลิงก์นี้' : 'เปิดการแสดงลิงก์นี้';
-          visBtn.setAttribute('aria-label', visBtn.title);
-          visBtn.innerHTML = item.visible ? ICONS.eye : ICONS.eyeOff;
-          visBtn.addEventListener('click', function () {
-            sendMutation({ action: 'toggle_link_visibility', id: item.id, visible: !item.visible });
-          });
-
-          const editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'icon-btn';
-          editBtn.title = 'แก้ไขลิงก์';
-          editBtn.setAttribute('aria-label', 'แก้ไข ' + item.name);
-          editBtn.innerHTML = ICONS.edit;
-          editBtn.addEventListener('click', function () {
-            openLinkModal(item);
-          });
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'icon-btn is-danger';
-          delBtn.title = 'ย้ายลงถังขยะ';
-          delBtn.setAttribute('aria-label', 'ลบ ' + item.name);
-          delBtn.innerHTML = ICONS.trash;
-          delBtn.addEventListener('click', function () {
-            openConfirmModal('ต้องการย้ายลิงก์ "' + item.name + '" ลงถังขยะใช่หรือไม่?', function () {
-              sendMutation({ action: 'soft_delete_link', id: item.id });
-            });
-          });
-
-          actions.appendChild(visBtn);
-          actions.appendChild(editBtn);
-          actions.appendChild(delBtn);
-
-          li.appendChild(anchor);
-          li.appendChild(actions);
           list.appendChild(li);
         });
 
@@ -2866,12 +3220,44 @@
         return card;
       }
 
+      function renderAuthControls() {
+        const signedIn = state.auth.authenticated;
+        const canEdit = canEditLinks();
+        const superAdmin = isSuperAdmin();
+
+        btnOpenAuthEl.hidden = signedIn;
+        authUserChipEl.hidden = !signedIn;
+        btnAuthLogoutEl.hidden = !signedIn;
+
+        if (signedIn) {
+          authUserEmailEl.textContent = state.auth.email;
+          authUserEmailEl.title = state.auth.email;
+          authUserRoleEl.textContent = roleDisplayLabel(state.auth.role);
+          authUserRoleEl.classList.toggle('is-none', state.auth.role === 'none');
+        }
+
+        btnAddLinkEl.hidden = !canEdit;
+        toggleShowHiddenWrapEl.hidden = !canEdit;
+        subrowAdminToolsEl.hidden = !canEdit;
+        btnManageGroupsEl.hidden = !canEdit;
+        btnManageAdminsEl.hidden = !superAdmin;
+        btnHistoryEl.hidden = !superAdmin;
+        btnTrashEl.hidden = !superAdmin;
+
+        if (!canEdit && state.showHidden) {
+          state.showHidden = false;
+          toggleShowHiddenEl.checked = false;
+        }
+      }
+
       function renderAll() {
+        renderAuthControls();
+
         const isTopic = state.viewMode === 'by-topic';
         const groups = isTopic ? getActiveTopics() : getActiveOrgs();
         const activeLinks = getActiveLinks();
         const visibleOnlyLinks = activeLinks.filter(function (l) { return l.visible; });
-        const poolLinks = state.showHidden ? activeLinks : visibleOnlyLinks;
+        const poolLinks = canEditLinks() && state.showHidden ? activeLinks : visibleOnlyLinks;
 
         // Update Header Stats & Last Updated
         totalGroupsEl.textContent = String(groups.length);
@@ -2972,6 +3358,7 @@
         if (!document.getElementById('groups-modal').hidden) renderGroupsManageList();
         if (!document.getElementById('trash-modal').hidden) renderTrashList();
         if (!document.getElementById('history-modal').hidden) renderHistoryList();
+        if (!document.getElementById('admins-modal').hidden) renderAdminsList();
       }
 
       /* =========================================================================
@@ -3060,11 +3447,16 @@
       }
 
       function openLinkModal(editItem) {
+        if (!canEditLinks()) {
+          openAuthModal();
+          return;
+        }
         linkFormErrorEl.hidden = true;
         linkUrlErrorEl.hidden = true;
         linkHpEl.value = '';
         quickTopicInputEl.value = '';
         quickOrgInputEl.value = '';
+        linkActorEl.value = state.auth.email || '';
 
         if (editItem) {
           linkModalTitleEl.textContent = 'แก้ไขลิงก์ระบบงาน';
@@ -3127,7 +3519,6 @@
         const ok = await sendMutation({
           action: 'create_topic',
           item: { title: title, subtitle: 'หมวดภารกิจเพิ่มเติม' },
-          actor: linkActorEl.value,
         });
         if (ok) {
           const created = getActiveTopics().find(function (t) { return t.title.toLowerCase() === title.toLowerCase(); });
@@ -3145,7 +3536,6 @@
         const ok = await sendMutation({
           action: 'create_org',
           item: { title: title, subtitle: linkLevelEl.value || 'หน่วยงานเพิ่มเติม' },
-          actor: linkActorEl.value,
         });
         if (ok) {
           const created = getActiveOrgs().find(function (o) { return o.title.toLowerCase() === title.toLowerCase(); });
@@ -3169,7 +3559,6 @@
         const orgs = getCheckedValues('link_orgs');
         const sortOrder = Math.max(1, Math.floor(Number(linkOrderEl.value) || 1));
         const visible = linkVisibleEl.checked;
-        const actor = sanitizeInputText(linkActorEl.value, 80) || 'เจ้าหน้าที่สาธารณสุข';
         const editId = linkIdEl.value;
 
         if (!name) {
@@ -3219,7 +3608,6 @@
             sortOrder: sortOrder,
             visible: visible,
           },
-          actor: actor,
         });
         btnSaveLinkEl.disabled = false;
 
@@ -3455,18 +3843,20 @@
       }
 
       /* =========================================================================
-       * Modal 4: History / Audit Log
+       * Modal 4: History / Audit Log (Super Admin Only — with Before / After Diff)
        * ======================================================================= */
 
-      function renderHistoryList() {
-        if (!state.connectedBackend) {
-          backendModeNoticeEl.hidden = false;
-          backendModeNoticeEl.textContent =
-            'ยังไม่ได้ใส่ APPS_SCRIPT_API_URL ในไฟล์ index.html — การเปลี่ยนแปลงขณะนี้ทำงานแบบชั่วคราวในหน้าเว็บ เมื่อวาง URL ของ Google Apps Script แล้ว ข้อมูลและประวัติทั้งหมดจะบันทึกลง Google Sheets กลางและซิงก์กับผู้ใช้งานทุกคนทันที';
-        } else {
-          backendModeNoticeEl.hidden = true;
+      function formatAuditJson(raw) {
+        if (!raw) return '-';
+        try {
+          return JSON.stringify(JSON.parse(raw), null, 2);
+        } catch (_) {
+          return String(raw);
         }
+      }
 
+      function renderHistoryList() {
+        backendModeNoticeEl.hidden = true;
         historyListEl.textContent = '';
 
         if (!state.auditLogs || state.auditLogs.length === 0) {
@@ -3492,13 +3882,52 @@
           meta.className = 'manage-row-meta';
           meta.textContent =
             formatThaiDateTime(log.timestamp) +
+            ' · อีเมลผู้ดำเนินการ: ' +
+            (log.actor || '-') +
             ' · ' +
-            (log.detail || '-') +
-            ' · โดย ' +
-            (log.actor || 'เจ้าหน้าที่สาธารณสุข');
+            (log.detail || '-');
 
           info.appendChild(title);
           info.appendChild(meta);
+
+          if (log.beforeData || log.afterData) {
+            const details = document.createElement('details');
+            details.className = 'audit-diff-details';
+            const summary = document.createElement('summary');
+            summary.textContent = 'ดูข้อมูลก่อนแก้ไข / หลังแก้ไข';
+            details.appendChild(summary);
+
+            const diffGrid = document.createElement('div');
+            diffGrid.className = 'audit-diff-grid';
+
+            const beforeBox = document.createElement('div');
+            beforeBox.className = 'audit-diff-box';
+            const beforeLabel = document.createElement('div');
+            beforeLabel.className = 'audit-diff-label';
+            beforeLabel.textContent = 'ข้อมูลก่อนแก้ไข';
+            const beforePre = document.createElement('pre');
+            beforePre.className = 'audit-diff-pre';
+            beforePre.textContent = formatAuditJson(log.beforeData);
+            beforeBox.appendChild(beforeLabel);
+            beforeBox.appendChild(beforePre);
+
+            const afterBox = document.createElement('div');
+            afterBox.className = 'audit-diff-box';
+            const afterLabel = document.createElement('div');
+            afterLabel.className = 'audit-diff-label';
+            afterLabel.textContent = 'ข้อมูลหลังแก้ไข';
+            const afterPre = document.createElement('pre');
+            afterPre.className = 'audit-diff-pre';
+            afterPre.textContent = formatAuditJson(log.afterData);
+            afterBox.appendChild(afterLabel);
+            afterBox.appendChild(afterPre);
+
+            diffGrid.appendChild(beforeBox);
+            diffGrid.appendChild(afterBox);
+            details.appendChild(diffGrid);
+            info.appendChild(details);
+          }
+
           li.appendChild(info);
           historyListEl.appendChild(li);
         });
@@ -3519,6 +3948,123 @@
         state.pendingConfirmFn = null;
         closeModal('confirm-modal');
         if (typeof fn === 'function') fn();
+      });
+
+      /* =========================================================================
+       * Modal 6 & 7: Authentication & Admin Management (Super Admin Only)
+       * ======================================================================= */
+
+      function openAuthModal() {
+        renderGoogleSignInButton();
+        openModal('auth-modal');
+      }
+
+      function renderAdminsList() {
+        adminsListEl.textContent = '';
+
+        if (!state.admins || state.admins.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+          li.textContent = 'ยังไม่มีรายชื่อผู้ดูแลระบบ';
+          adminsListEl.appendChild(li);
+          return;
+        }
+
+        state.admins.forEach(function (adm) {
+          const li = document.createElement('li');
+          li.className = 'manage-row';
+
+          const info = document.createElement('div');
+          info.className = 'manage-row-info';
+
+          const title = document.createElement('div');
+          title.className = 'manage-row-title';
+          title.textContent = adm.email;
+
+          const roleBadge = document.createElement('span');
+          roleBadge.className = 'admin-role-badge' + (adm.role === 'super_admin' ? ' is-super' : '');
+          roleBadge.textContent = adm.role === 'super_admin' ? 'Super Admin' : 'Admin';
+          title.appendChild(roleBadge);
+
+          const meta = document.createElement('div');
+          meta.className = 'manage-row-meta';
+          const statusText = adm.status === 'Active' ? 'Active' : 'Revoked';
+          const parts = [
+            'วันที่ได้รับสิทธิ์: ' + formatThaiDateTime(adm.grantedAt),
+            'ผู้อนุมัติ: ' + (adm.grantedBy || 'system'),
+          ];
+          if (statusText === 'Revoked' && adm.revokedAt) {
+            parts.push('เพิกถอนเมื่อ: ' + formatThaiDateTime(adm.revokedAt));
+          }
+          meta.textContent = parts.join(' · ');
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'manage-row-actions';
+
+          const statusBadge = document.createElement('span');
+          statusBadge.className = 'admin-status-badge ' + (adm.status === 'Active' ? 'is-active' : 'is-revoked');
+          statusBadge.textContent = statusText;
+          actions.appendChild(statusBadge);
+
+          if (adm.isPrimary) {
+            const lockedNote = document.createElement('span');
+            lockedNote.className = 'admin-locked-note';
+            lockedNote.textContent = 'สิทธิ์หลัก (ถาวร)';
+            actions.appendChild(lockedNote);
+          } else if (adm.status === 'Active') {
+            const revokeBtn = document.createElement('button');
+            revokeBtn.type = 'button';
+            revokeBtn.className = 'btn btn-danger btn-sm';
+            revokeBtn.textContent = 'เพิกถอนสิทธิ์';
+            revokeBtn.addEventListener('click', function () {
+              openConfirmModal(
+                'ต้องการเพิกถอนสิทธิ์ Admin ของ "' + adm.email + '" ทันทีใช่หรือไม่?',
+                function () {
+                  sendMutation({ action: 'revoke_admin', email: adm.email });
+                }
+              );
+            });
+            actions.appendChild(revokeBtn);
+          } else {
+            const regrantBtn = document.createElement('button');
+            regrantBtn.type = 'button';
+            regrantBtn.className = 'btn btn-secondary btn-sm';
+            regrantBtn.textContent = 'คืนสิทธิ์ Admin';
+            regrantBtn.addEventListener('click', function () {
+              sendMutation({ action: 'grant_admin', email: adm.email });
+            });
+            actions.appendChild(regrantBtn);
+          }
+
+          li.appendChild(info);
+          li.appendChild(actions);
+          adminsListEl.appendChild(li);
+        });
+      }
+
+      adminGrantFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        adminFormErrorEl.hidden = true;
+        if (!isSuperAdmin()) {
+          showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
+          return;
+        }
+        const email = String(adminEmailInputEl.value || '').trim().toLowerCase();
+        if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)) {
+          adminFormErrorEl.textContent = 'กรุณาระบุอีเมล Google ที่ถูกต้อง';
+          adminFormErrorEl.hidden = false;
+          return;
+        }
+        btnGrantAdminEl.disabled = true;
+        const ok = await sendMutation({ action: 'grant_admin', email: email });
+        btnGrantAdminEl.disabled = false;
+        if (ok) {
+          adminEmailInputEl.value = '';
+          renderAdminsList();
+        }
       });
 
       /* =========================================================================
@@ -3547,26 +4093,58 @@
       emptyResetEl.addEventListener('click', clearSearch);
 
       toggleShowHiddenEl.addEventListener('change', function () {
+        if (!canEditLinks()) {
+          toggleShowHiddenEl.checked = false;
+          return;
+        }
         state.showHidden = toggleShowHiddenEl.checked;
         renderAll();
       });
 
-      document.getElementById('btn-add-link').addEventListener('click', function () {
+      btnOpenAuthEl.addEventListener('click', openAuthModal);
+
+      btnAuthLogoutEl.addEventListener('click', function () {
+        clearAuthSession(true);
+        showToast('ออกจากระบบผู้ดูแลแล้ว');
+      });
+
+      btnAddLinkEl.addEventListener('click', function () {
+        if (!canEditLinks()) return openAuthModal();
         openLinkModal(null);
       });
 
-      document.getElementById('btn-manage-groups').addEventListener('click', function () {
+      btnManageGroupsEl.addEventListener('click', function () {
+        if (!canEditLinks()) return openAuthModal();
         resetGroupForm();
         renderGroupsManageList();
         openModal('groups-modal');
       });
 
-      document.getElementById('btn-history').addEventListener('click', function () {
-        renderHistoryList();
-        openModal('history-modal');
+      btnManageAdminsEl.addEventListener('click', async function () {
+        if (!isSuperAdmin()) {
+          showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
+          return;
+        }
+        renderAdminsList();
+        openModal('admins-modal');
+        await sendMutation({ action: 'list_admins' }, true);
       });
 
-      document.getElementById('btn-trash').addEventListener('click', function () {
+      btnHistoryEl.addEventListener('click', async function () {
+        if (!isSuperAdmin()) {
+          showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
+          return;
+        }
+        renderHistoryList();
+        openModal('history-modal');
+        await sendMutation({ action: 'list_audit_logs' }, true);
+      });
+
+      btnTrashEl.addEventListener('click', function () {
+        if (!isSuperAdmin()) {
+          showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
+          return;
+        }
         renderTrashList();
         openModal('trash-modal');
       });

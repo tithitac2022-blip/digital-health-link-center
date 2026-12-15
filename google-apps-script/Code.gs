@@ -1,35 +1,56 @@
 /**
  * ============================================================================
  * Digital Health Link Center — Google Apps Script Backend (Google Sheets DB)
+ * พร้อมระบบ Google ID Token Authentication, RBAC และ Audit Log (Before/After)
  * กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก
  * ============================================================================
  *
- * วิธีติดตั้ง:
- * 1. สร้าง Google Sheets ใหม่ ตั้งชื่อ "Digital Health Link Center DB"
+ * วิธีติดตั้งและอัปเกรด (ไม่รีเซ็ตฐานข้อมูลเดิม):
+ * 1. เปิด Google Sheets ฐานข้อมูลเดิม "Digital Health Link Center DB"
  * 2. ไปที่เมนู ส่วนขยาย (Extensions) -> Apps Script
  * 3. วางโค้ดทั้งหมดในไฟล์นี้ลงใน Code.gs แล้วกดบันทึก
- * 4. กดเรียกใช้ฟังก์ชัน `setupDatabase` 1 ครั้ง (อนุญาตสิทธิ์เข้าถึง Google Sheets)
- *    เพื่อสร้างชีต Links, Topics, Organizations, AuditLog พร้อมข้อมูลตั้งต้น
- * 5. กด "ทำให้ใช้งานได้" (Deploy) -> "การทำให้ใช้งานได้รายการใหม่" (New deployment)
- *    - ประเภท: เว็บแอป (Web app)
- *    - ดำเนินการในชื่อ: ฉัน (Me)
- *    - ผู้ที่มีสิทธิ์เข้าถึง: ทุกคน (Anyone)
- * 6. คัดลอก Web App URL (ลงท้ายด้วย /exec) ไปใส่ในตัวแปร APPS_SCRIPT_API_URL ใน index.html
+ * 4. ไปที่ การตั้งค่าโปรเจกต์ (Project Settings) -> คุณสมบัติของสคริปต์ (Script Properties)
+ *    เพิ่ม Property:
+ *      - ชื่อ (Property): GOOGLE_CLIENT_ID
+ *      - ค่า (Value):    <OAuth 2.0 Web Client ID ของคุณจาก Google Cloud Console>
+ *    (ไม่ต้องใช้และห้ามเก็บ Client Secret)
+ * 5. เรียกใช้ฟังก์ชัน `setupDatabase` 1 ครั้ง (อนุญาตสิทธิ์ Google Sheets และ UrlFetchApp)
+ *    - คงข้อมูลเดิมใน Links, Topics, Organizations, AuditLog ไว้ทั้งหมด
+ *    - เพิ่มชีต `Admins` และตั้งค่า digitalhealthnayok@gmail.com เป็น Super Admin หลักอัตโนมัติ
+ *    - เพิ่มคอลัมน์ before_json และ after_json ใน AuditLog โดยไม่ลบประวัติเดิม
+ * 6. กด "ทำให้ใช้งานได้" (Deploy) -> "จัดการการทำให้ใช้งานได้" (Manage deployments)
+ *    เลือกเวอร์ชันใหม่ (New version) แล้วกด Deploy
+ *    - ดำเนินการในชื่อ (Execute as): ฉัน (Me)
+ *    - ผู้ที่มีสิทธิ์เข้าถึง (Who has access): ทุกคน (Anyone)
  */
+
+const PRIMARY_SUPER_ADMIN_EMAIL = 'digitalhealthnayok@gmail.com';
 
 const SHEET_NAMES = {
   LINKS: 'Links',
   TOPICS: 'Topics',
   ORGS: 'Organizations',
   AUDIT: 'AuditLog',
+  ADMINS: 'Admins',
+};
+
+const ROLES = {
+  SUPER_ADMIN: 'super_admin',
+  ADMIN: 'admin',
+  NONE: 'none',
+};
+
+const ADMIN_STATUS = {
+  ACTIVE: 'Active',
+  REVOKED: 'Revoked',
 };
 
 const RATE_LIMIT = {
-  MAX_PER_CLIENT_PER_MIN: 15,
-  MAX_GLOBAL_PER_MIN: 80,
+  MAX_PER_CLIENT_PER_MIN: 25,
+  MAX_GLOBAL_PER_MIN: 120,
   WINDOW_SECONDS: 60,
-  MAX_PAYLOAD_BYTES: 12000,
-  MAX_SEED_PAYLOAD_BYTES: 80000,
+  MAX_PAYLOAD_BYTES: 16000,
+  MAX_SEED_PAYLOAD_BYTES: 90000,
 };
 
 const MAX_LENGTHS = {
@@ -40,68 +61,77 @@ const MAX_LENGTHS = {
   orgLevel: 80,
   title: 140,
   subtitle: 220,
-  actor: 80,
+  email: 160,
+  actor: 160,
 };
 
+const LINKS_HEADERS = [
+  'id',
+  'name',
+  'url',
+  'description',
+  'topics_json',
+  'orgs_json',
+  'owner_org',
+  'org_level',
+  'visible',
+  'sort_order',
+  'is_deleted',
+  'created_at',
+  'updated_at',
+  'deleted_at',
+];
+
+const GROUP_HEADERS = [
+  'id',
+  'title',
+  'subtitle',
+  'icon',
+  'keywords',
+  'sort_order',
+  'is_deleted',
+  'updated_at',
+  'deleted_at',
+];
+
+const AUDIT_HEADERS = [
+  'id',
+  'timestamp',
+  'action',
+  'entity_type',
+  'entity_id',
+  'entity_name',
+  'detail',
+  'actor',
+  'before_json',
+  'after_json',
+];
+
+const ADMINS_HEADERS = [
+  'email',
+  'role',
+  'status',
+  'granted_at',
+  'granted_by',
+  'revoked_at',
+  'revoked_by',
+  'updated_at',
+];
+
 /**
- * เรียกใช้ฟังก์ชันนี้ 1 ครั้งหลังวางโค้ด เพื่อสร้างโครงสร้าง 4 ชีตอัตโนมัติ
+ * เรียกใช้ฟังก์ชันนี้ 1 ครั้งหลังวางโค้ดเพื่อสร้าง/อัปเกรดโครงสร้างชีตโดยไม่ลบข้อมูลเดิม
  */
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  ensureSheet_(ss, SHEET_NAMES.LINKS, [
-    'id',
-    'name',
-    'url',
-    'description',
-    'topics_json',
-    'orgs_json',
-    'owner_org',
-    'org_level',
-    'visible',
-    'sort_order',
-    'is_deleted',
-    'created_at',
-    'updated_at',
-    'deleted_at',
-  ]);
+  ensureSheet_(ss, SHEET_NAMES.LINKS, LINKS_HEADERS);
+  ensureSheet_(ss, SHEET_NAMES.TOPICS, GROUP_HEADERS);
+  ensureSheet_(ss, SHEET_NAMES.ORGS, GROUP_HEADERS);
+  ensureSheet_(ss, SHEET_NAMES.AUDIT, AUDIT_HEADERS);
+  ensureSheet_(ss, SHEET_NAMES.ADMINS, ADMINS_HEADERS);
+  ensurePrimarySuperAdminRow_(ss);
 
-  ensureSheet_(ss, SHEET_NAMES.TOPICS, [
-    'id',
-    'title',
-    'subtitle',
-    'icon',
-    'keywords',
-    'sort_order',
-    'is_deleted',
-    'updated_at',
-    'deleted_at',
-  ]);
-
-  ensureSheet_(ss, SHEET_NAMES.ORGS, [
-    'id',
-    'title',
-    'subtitle',
-    'icon',
-    'keywords',
-    'sort_order',
-    'is_deleted',
-    'updated_at',
-    'deleted_at',
-  ]);
-
-  ensureSheet_(ss, SHEET_NAMES.AUDIT, [
-    'id',
-    'timestamp',
-    'action',
-    'entity_type',
-    'entity_id',
-    'entity_name',
-    'detail',
-    'actor',
-  ]);
-
-  Logger.log('Digital Health Link Center database sheets are ready.');
+  Logger.log('Digital Health Link Center database & RBAC sheets are ready (non-destructive).');
 }
 
 function ensureSheet_(ss, sheetName, headers) {
@@ -113,18 +143,82 @@ function ensureSheet_(ss, sheetName, headers) {
     sheet.appendRow(headers);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    return sheet;
+  }
+
+  // Non-destructive header upgrade: append any missing trailing columns without modifying existing data
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < headers.length) {
+    const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+      return String(h || '').trim();
+    });
+    for (let c = lastCol; c < headers.length; c++) {
+      if (existingHeaders.indexOf(headers[c]) === -1) {
+        const cell = sheet.getRange(1, c + 1);
+        cell.setValue(headers[c]);
+        cell.setFontWeight('bold');
+      }
+    }
   }
   return sheet;
 }
 
+function ensurePrimarySuperAdminRow_(ss) {
+  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
+  if (!sheet) return;
+  const rows = sheetToObjects_(sheet);
+  const now = nowIso_();
+
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i].email) === PRIMARY_SUPER_ADMIN_EMAIL) {
+      const rowNum = i + 2;
+      if (String(rows[i].role || '') !== ROLES.SUPER_ADMIN || String(rows[i].status || '') !== ADMIN_STATUS.ACTIVE) {
+        sheet.getRange(rowNum, 2, 1, 2).setValues([[ROLES.SUPER_ADMIN, ADMIN_STATUS.ACTIVE]]);
+        sheet.getRange(rowNum, 6, 1, 3).setValues([['', '', now]]);
+      }
+      return;
+    }
+  }
+
+  sheet.appendRow([
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    ROLES.SUPER_ADMIN,
+    ADMIN_STATUS.ACTIVE,
+    now,
+    'system',
+    '',
+    '',
+    now,
+  ]);
+}
+
+function setupIfNeeded_(ss) {
+  const links = ss.getSheetByName(SHEET_NAMES.LINKS);
+  const topics = ss.getSheetByName(SHEET_NAMES.TOPICS);
+  const orgs = ss.getSheetByName(SHEET_NAMES.ORGS);
+  const audit = ss.getSheetByName(SHEET_NAMES.AUDIT);
+  const admins = ss.getSheetByName(SHEET_NAMES.ADMINS);
+
+  if (!links || !topics || !orgs || !audit || !admins || audit.getLastColumn() < AUDIT_HEADERS.length) {
+    setupDatabase();
+  } else {
+    ensurePrimarySuperAdminRow_(ss);
+  }
+}
+
+/* ============================================================================
+ * HTTP Endpoints
+ * ========================================================================== */
+
 /**
- * GET Endpoint — อ่านข้อมูลทั้งหมดจาก Google Sheets
+ * GET Endpoint — อ่านข้อมูลสาธารณะเท่านั้น (สำหรับ Public User โดยไม่ต้องเข้าสู่ระบบ)
+ * ไม่เปิดเผยรายการที่ถูกลบ, ลิงก์ที่ซ่อน, รายชื่อ Admin หรือ AuditLog
  */
 function doGet(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     setupIfNeeded_(ss);
-    const data = readAllData_(ss);
+    const data = readPublicData_(ss);
     return jsonResponse_({ ok: true, data: data });
   } catch (err) {
     return jsonResponse_({
@@ -135,7 +229,7 @@ function doGet(e) {
 }
 
 /**
- * POST Endpoint — จัดการ Create / Update / Soft Delete / Restore / Reorder / Seed
+ * POST Endpoint — ทุกคำสั่งต้องยืนยัน Google ID Token และตรวจสอบสิทธิ์ RBAC ที่ Backend
  * ใช้ text/plain JSON body เพื่อรองรับ CORS จาก GitHub Pages โดยไม่ติด Preflight
  */
 function doPost(e) {
@@ -143,23 +237,28 @@ function doPost(e) {
   try {
     const rawBody = e && e.postData && e.postData.contents ? String(e.postData.contents) : '';
     if (!rawBody || rawBody.length > RATE_LIMIT.MAX_SEED_PAYLOAD_BYTES) {
-      return jsonResponse_({ ok: false, error: 'ขนาดคำขอไม่ถูกต้องหรือใหญ่เกินกำหนด' });
+      return jsonResponse_({ ok: false, status: 400, error: 'ขนาดคำขอไม่ถูกต้องหรือใหญ่เกินกำหนด' });
     }
 
     let payload;
     try {
       payload = JSON.parse(rawBody);
     } catch (_) {
-      return jsonResponse_({ ok: false, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' });
+      return jsonResponse_({ ok: false, status: 400, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' });
     }
 
-    if (String(payload.action || '') !== 'bootstrap_seed' && rawBody.length > RATE_LIMIT.MAX_PAYLOAD_BYTES) {
-      return jsonResponse_({ ok: false, error: 'ขนาดข้อมูลเกินขีดจำกัดที่อนุญาต' });
+    const action = String(payload.action || '').trim();
+    if (!action) {
+      return jsonResponse_({ ok: false, status: 400, error: 'ไม่ระบุประเภทคำสั่ง (action)' });
+    }
+
+    if (action !== 'bootstrap_seed' && rawBody.length > RATE_LIMIT.MAX_PAYLOAD_BYTES) {
+      return jsonResponse_({ ok: false, status: 400, error: 'ขนาดข้อมูลเกินขีดจำกัดที่อนุญาต' });
     }
 
     // 1. Honeypot anti-spam check
     if (payload.honeypot && String(payload.honeypot).trim() !== '') {
-      return jsonResponse_({ ok: false, error: 'คำขอถูกปฏิเสธโดยระบบป้องกันสแปม' });
+      return jsonResponse_({ ok: false, status: 400, error: 'คำขอถูกปฏิเสธโดยระบบป้องกันสแปม' });
     }
 
     // 2. Rate limiting (per client token + global)
@@ -167,15 +266,20 @@ function doPost(e) {
     if (!checkRateLimit_(clientToken)) {
       return jsonResponse_({
         ok: false,
+        status: 429,
         error: 'มีการส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
       });
     }
 
-    // 3. Acquire write lock to prevent concurrent corruption
+    // 3. Server-side Google ID Token verification (REQUIRED for ALL POST actions)
+    const authUser = verifyGoogleIdToken_(payload.idToken);
+
+    // 4. Acquire script lock to prevent concurrent corruption and race conditions on RBAC
     const locked = lock.tryLock(10000);
     if (!locked) {
       return jsonResponse_({
         ok: false,
+        status: 503,
         error: 'ระบบกำลังบันทึกข้อมูลจากผู้ใช้อื่น กรุณาลองใหม่อีกครั้ง',
       });
     }
@@ -183,72 +287,135 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     setupIfNeeded_(ss);
 
-    const action = String(payload.action || '').trim();
-    const actor = sanitizePlainText_(payload.actor || 'เจ้าหน้าที่สาธารณสุข', MAX_LENGTHS.actor) || 'เจ้าหน้าที่สาธารณสุข';
+    // 5. Server-side RBAC role resolution directly from backend Admins sheet
+    const role = resolveUserRole_(ss, authUser.email);
+    const authInfo = {
+      authenticated: true,
+      email: authUser.email,
+      name: authUser.name,
+      picture: authUser.picture,
+      role: role,
+    };
 
+    // 5a. Session inspection endpoint (returns verified identity + role-scoped data)
+    if (action === 'auth_me') {
+      const dataForRole = readDataForRole_(ss, role);
+      return jsonResponse_({
+        ok: true,
+        auth: authInfo,
+        data: dataForRole,
+        message: role === ROLES.NONE ? 'บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ' : 'ยืนยันตัวตนสำเร็จ',
+      });
+    }
+
+    // 5b. Reject unauthorized / revoked / non-admin users immediately on all other actions
+    if (role === ROLES.NONE) {
+      return jsonResponse_({
+        ok: false,
+        status: 403,
+        auth: authInfo,
+        error: 'ไม่มีสิทธิ์ดำเนินการ บัญชีของคุณไม่ได้รับอนุมัติหรือถูกเพิกถอนสิทธิ์แล้ว',
+      });
+    }
+
+    // 5c. Super Admin-only actions enforcement
+    const SUPER_ADMIN_ONLY_ACTIONS = {
+      bootstrap_seed: true,
+      list_admins: true,
+      grant_admin: true,
+      revoke_admin: true,
+      restore_link: true,
+      restore_topic: true,
+      restore_org: true,
+      list_audit_logs: true,
+    };
+
+    if (SUPER_ADMIN_ONLY_ACTIONS[action] && role !== ROLES.SUPER_ADMIN) {
+      return jsonResponse_({
+        ok: false,
+        status: 403,
+        auth: authInfo,
+        error: 'คำสั่งนี้สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น',
+      });
+    }
+
+    // Actor is ALWAYS the verified Google email from ID Token (never client-supplied text)
+    const actorEmail = authUser.email;
     let message = 'บันทึกข้อมูลเรียบร้อยแล้ว';
 
     switch (action) {
+      case 'list_admins':
+      case 'list_audit_logs':
+        message = 'โหลดข้อมูลสำเร็จ';
+        break;
       case 'bootstrap_seed':
-        message = handleBootstrapSeed_(ss, payload, actor);
+        message = handleBootstrapSeed_(ss, payload, actorEmail);
+        break;
+      case 'grant_admin':
+        message = handleGrantAdmin_(ss, payload.email, actorEmail);
+        break;
+      case 'revoke_admin':
+        message = handleRevokeAdmin_(ss, payload.email, actorEmail);
         break;
       case 'create_link':
-        message = handleCreateLink_(ss, payload.item || {}, actor);
+        message = handleCreateLink_(ss, payload.item || {}, actorEmail);
         break;
       case 'update_link':
-        message = handleUpdateLink_(ss, payload.item || {}, actor);
+        message = handleUpdateLink_(ss, payload.item || {}, actorEmail);
         break;
       case 'toggle_link_visibility':
-        message = handleToggleLinkVisibility_(ss, payload.id, payload.visible, actor);
+        message = handleToggleLinkVisibility_(ss, payload.id, payload.visible, actorEmail);
         break;
       case 'soft_delete_link':
-        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.LINKS, 'link', payload.id, actor);
+        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.LINKS, 'link', payload.id, actorEmail);
         break;
       case 'restore_link':
-        message = handleRestoreEntity_(ss, SHEET_NAMES.LINKS, 'link', payload.id, actor);
+        message = handleRestoreEntity_(ss, SHEET_NAMES.LINKS, 'link', payload.id, actorEmail);
         break;
       case 'reorder_links':
-        message = handleReorderEntities_(ss, SHEET_NAMES.LINKS, 'link', payload.order || [], actor);
+        message = handleReorderEntities_(ss, SHEET_NAMES.LINKS, 'link', payload.order || [], actorEmail);
         break;
       case 'create_topic':
-        message = handleCreateGroup_(ss, SHEET_NAMES.TOPICS, 'topic', payload.item || {}, actor);
+        message = handleCreateGroup_(ss, SHEET_NAMES.TOPICS, 'topic', payload.item || {}, actorEmail);
         break;
       case 'update_topic':
-        message = handleUpdateGroup_(ss, SHEET_NAMES.TOPICS, 'topic', payload.item || {}, actor);
+        message = handleUpdateGroup_(ss, SHEET_NAMES.TOPICS, 'topic', payload.item || {}, actorEmail);
         break;
       case 'soft_delete_topic':
-        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.TOPICS, 'topic', payload.id, actor);
+        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.TOPICS, 'topic', payload.id, actorEmail);
         break;
       case 'restore_topic':
-        message = handleRestoreEntity_(ss, SHEET_NAMES.TOPICS, 'topic', payload.id, actor);
+        message = handleRestoreEntity_(ss, SHEET_NAMES.TOPICS, 'topic', payload.id, actorEmail);
         break;
       case 'reorder_topics':
-        message = handleReorderEntities_(ss, SHEET_NAMES.TOPICS, 'topic', payload.order || [], actor);
+        message = handleReorderEntities_(ss, SHEET_NAMES.TOPICS, 'topic', payload.order || [], actorEmail);
         break;
       case 'create_org':
-        message = handleCreateGroup_(ss, SHEET_NAMES.ORGS, 'org', payload.item || {}, actor);
+        message = handleCreateGroup_(ss, SHEET_NAMES.ORGS, 'org', payload.item || {}, actorEmail);
         break;
       case 'update_org':
-        message = handleUpdateGroup_(ss, SHEET_NAMES.ORGS, 'org', payload.item || {}, actor);
+        message = handleUpdateGroup_(ss, SHEET_NAMES.ORGS, 'org', payload.item || {}, actorEmail);
         break;
       case 'soft_delete_org':
-        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.ORGS, 'org', payload.id, actor);
+        message = handleSoftDeleteEntity_(ss, SHEET_NAMES.ORGS, 'org', payload.id, actorEmail);
         break;
       case 'restore_org':
-        message = handleRestoreEntity_(ss, SHEET_NAMES.ORGS, 'org', payload.id, actor);
+        message = handleRestoreEntity_(ss, SHEET_NAMES.ORGS, 'org', payload.id, actorEmail);
         break;
       case 'reorder_orgs':
-        message = handleReorderEntities_(ss, SHEET_NAMES.ORGS, 'org', payload.order || [], actor);
+        message = handleReorderEntities_(ss, SHEET_NAMES.ORGS, 'org', payload.order || [], actorEmail);
         break;
       default:
-        return jsonResponse_({ ok: false, error: 'ไม่รองรับคำสั่ง: ' + action });
+        return jsonResponse_({ ok: false, status: 400, error: 'ไม่รองรับคำสั่ง: ' + action });
     }
 
-    const updatedData = readAllData_(ss);
-    return jsonResponse_({ ok: true, message: message, data: updatedData });
+    const updatedData = readDataForRole_(ss, role);
+    return jsonResponse_({ ok: true, message: message, auth: authInfo, data: updatedData });
   } catch (err) {
+    const statusCode = err && err.statusCode ? err.statusCode : 400;
     return jsonResponse_({
       ok: false,
+      status: statusCode,
       error: String(err && err.message ? err.message : err),
     });
   } finally {
@@ -258,6 +425,260 @@ function doPost(e) {
       // ignore
     }
   }
+}
+
+/* ============================================================================
+ * Authentication & RBAC Verification (Server-Side Only)
+ * ========================================================================== */
+
+function createAuthError_(message, statusCode) {
+  const err = new Error(message);
+  err.statusCode = statusCode || 401;
+  return err;
+}
+
+function getConfiguredClientId_() {
+  const props = PropertiesService.getScriptProperties();
+  return String(props.getProperty('GOOGLE_CLIENT_ID') || '').trim();
+}
+
+/**
+ * ตรวจสอบ Google ID Token (JWT) กับ Google Tokeninfo Endpoint ที่ฝั่ง Backend ทุกครั้ง
+ */
+function verifyGoogleIdToken_(rawToken) {
+  const idToken = String(rawToken || '').trim();
+  if (!idToken || idToken.length > 4096 || idToken.split('.').length !== 3) {
+    throw createAuthError_('กรุณาเข้าสู่ระบบด้วยบัญชี Google ก่อนดำเนินการ', 401);
+  }
+
+  const expectedClientId = getConfiguredClientId_();
+  if (!expectedClientId) {
+    throw createAuthError_(
+      'ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID ใน Script Properties ของ Google Apps Script',
+      500
+    );
+  }
+
+  let resp;
+  try {
+    resp = UrlFetchApp.fetch(
+      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
+      {
+        method: 'get',
+        muteHttpExceptions: true,
+      }
+    );
+  } catch (_) {
+    throw createAuthError_('ไม่สามารถติดต่อเซิร์ฟเวอร์ยืนยันตัวตนของ Google ได้', 503);
+  }
+
+  if (!resp || resp.getResponseCode() !== 200) {
+    throw createAuthError_('Google ID Token ไม่ถูกต้องหรือหมดอายุ กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  let info;
+  try {
+    info = JSON.parse(resp.getContentText() || '{}');
+  } catch (_) {
+    throw createAuthError_('ไม่สามารถอ่านข้อมูลการยืนยันตัวตนจาก Google ได้', 401);
+  }
+
+  const iss = String(info.iss || '');
+  if (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com') {
+    throw createAuthError_('ผู้ออก Token ไม่ถูกต้อง', 401);
+  }
+
+  if (String(info.aud || '') !== expectedClientId) {
+    throw createAuthError_('Google Client ID ไม่ตรงกับระบบนี้', 401);
+  }
+
+  const emailVerified = info.email_verified === true || String(info.email_verified).toLowerCase() === 'true';
+  if (!emailVerified) {
+    throw createAuthError_('บัญชี Google นี้ยังไม่ได้ยืนยันอีเมล', 401);
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!info.exp || Number(info.exp) <= nowSec) {
+    throw createAuthError_('เซสชันการเข้าสู่ระบบหมดอายุแล้ว กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  const email = normalizeEmail_(info.email);
+  if (!isValidEmail_(email)) {
+    throw createAuthError_('ไม่พบอีเมลที่ถูกต้องใน Token', 401);
+  }
+
+  return {
+    email: email,
+    name: sanitizePlainText_(info.name || email, 120),
+    picture: sanitizePictureUrl_(info.picture),
+    sub: String(info.sub || ''),
+    exp: Number(info.exp),
+  };
+}
+
+function resolveUserRole_(ss, email) {
+  const normalized = normalizeEmail_(email);
+  if (!normalized) return ROLES.NONE;
+
+  // Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
+  if (normalized === PRIMARY_SUPER_ADMIN_EMAIL) {
+    return ROLES.SUPER_ADMIN;
+  }
+
+  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
+  if (!sheet) return ROLES.NONE;
+  const rows = sheetToObjects_(sheet);
+
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i].email) === normalized) {
+      const status = String(rows[i].status || '').trim();
+      const role = String(rows[i].role || '').trim();
+      if (status === ADMIN_STATUS.ACTIVE && role === ROLES.ADMIN) {
+        return ROLES.ADMIN;
+      }
+      return ROLES.NONE;
+    }
+  }
+  return ROLES.NONE;
+}
+
+/* ============================================================================
+ * Admin Management Handlers (Super Admin Only)
+ * ========================================================================== */
+
+function handleGrantAdmin_(ss, rawEmail, actorEmail) {
+  const email = normalizeEmail_(rawEmail);
+  if (!isValidEmail_(email)) {
+    throw new Error('กรุณาระบุรูปแบบอีเมล Google ที่ถูกต้อง');
+  }
+  if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw new Error('บัญชีนี้เป็น Super Admin หลักของระบบอยู่แล้ว');
+  }
+
+  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
+  const rows = sheetToObjects_(sheet);
+  const now = nowIso_();
+
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i].email) === email) {
+      const before = serializeAdminRow_(rows[i]);
+      if (before.status === ADMIN_STATUS.ACTIVE) {
+        throw new Error('อีเมล ' + email + ' มีสิทธิ์ผู้ดูแลระบบ (Active) อยู่แล้ว');
+      }
+      const rowNum = i + 2;
+      sheet.getRange(rowNum, 2, 1, 7).setValues([
+        [ROLES.ADMIN, ADMIN_STATUS.ACTIVE, now, escapeForSheetCell_(actorEmail), '', '', now],
+      ]);
+      const after = {
+        email: email,
+        role: ROLES.ADMIN,
+        status: ADMIN_STATUS.ACTIVE,
+        grantedAt: now,
+        grantedBy: actorEmail,
+        revokedAt: '',
+        revokedBy: '',
+        updatedAt: now,
+      };
+      appendAudit_(
+        ss,
+        'เพิ่มสิทธิ์ผู้ดูแลระบบ',
+        'admin',
+        email,
+        email,
+        'คืนสิทธิ์ Admin (Active)',
+        actorEmail,
+        before,
+        after
+      );
+      return 'อนุมัติสิทธิ์ Admin ให้ ' + email + ' เรียบร้อยแล้ว';
+    }
+  }
+
+  sheet.appendRow([
+    escapeForSheetCell_(email),
+    ROLES.ADMIN,
+    ADMIN_STATUS.ACTIVE,
+    now,
+    escapeForSheetCell_(actorEmail),
+    '',
+    '',
+    now,
+  ]);
+
+  const afterNew = {
+    email: email,
+    role: ROLES.ADMIN,
+    status: ADMIN_STATUS.ACTIVE,
+    grantedAt: now,
+    grantedBy: actorEmail,
+    revokedAt: '',
+    revokedBy: '',
+    updatedAt: now,
+  };
+
+  appendAudit_(
+    ss,
+    'เพิ่มสิทธิ์ผู้ดูแลระบบ',
+    'admin',
+    email,
+    email,
+    'กำหนดสิทธิ์ Admin ให้บัญชี Google',
+    actorEmail,
+    null,
+    afterNew
+  );
+  return 'เพิ่มสิทธิ์ Admin ให้ ' + email + ' เรียบร้อยแล้ว';
+}
+
+function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
+  const email = normalizeEmail_(rawEmail);
+  if (!isValidEmail_(email)) {
+    throw new Error('กรุณาระบุอีเมลที่ต้องการเพิกถอนสิทธิ์');
+  }
+  if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw new Error('ไม่อนุญาตให้ลบหรือเพิกถอนสิทธิ์ Super Admin หลักของระบบ');
+  }
+
+  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
+  const rows = sheetToObjects_(sheet);
+  const now = nowIso_();
+
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i].email) === email) {
+      const before = serializeAdminRow_(rows[i]);
+      if (before.status === ADMIN_STATUS.REVOKED) {
+        throw new Error('บัญชี ' + email + ' ถูกเพิกถอนสิทธิ์ไปแล้ว');
+      }
+      const rowNum = i + 2;
+      sheet.getRange(rowNum, 3).setValue(ADMIN_STATUS.REVOKED);
+      sheet.getRange(rowNum, 6, 1, 3).setValues([[now, escapeForSheetCell_(actorEmail), now]]);
+
+      const after = {
+        email: email,
+        role: before.role,
+        status: ADMIN_STATUS.REVOKED,
+        grantedAt: before.grantedAt,
+        grantedBy: before.grantedBy,
+        revokedAt: now,
+        revokedBy: actorEmail,
+        updatedAt: now,
+      };
+      appendAudit_(
+        ss,
+        'เพิกถอนสิทธิ์ผู้ดูแลระบบ',
+        'admin',
+        email,
+        email,
+        'เปลี่ยนสถานะเป็น Revoked มีผลทันที',
+        actorEmail,
+        before,
+        after
+      );
+      return 'เพิกถอนสิทธิ์ Admin ของ ' + email + ' เรียบร้อยแล้ว';
+    }
+  }
+
+  throw new Error('ไม่พบรายชื่อผู้ดูแลระบบ: ' + email);
 }
 
 /* ============================================================================
@@ -282,9 +703,25 @@ function checkRateLimit_(clientToken) {
   return true;
 }
 
-/**
- * ป้องกัน XSS และ Google Sheets Formula Injection (=, +, -, @)
- */
+function normalizeEmail_(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .slice(0, MAX_LENGTHS.email);
+}
+
+function isValidEmail_(email) {
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(String(email || ''));
+}
+
+function sanitizePictureUrl_(value) {
+  const url = String(value || '').trim();
+  if (/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i.test(url) && !/[\s<>'"`\\]/.test(url)) {
+    return url.slice(0, 400);
+  }
+  return '';
+}
+
 function sanitizePlainText_(value, maxLen) {
   if (value === null || value === undefined) return '';
   let str = String(value)
@@ -307,8 +744,7 @@ function escapeForSheetCell_(value) {
 }
 
 function unescapeFromSheetCell_(value) {
-  const str = String(value === null || value === undefined ? '' : value);
-  return str;
+  return String(value === null || value === undefined ? '' : value);
 }
 
 function sanitizeId_(value) {
@@ -318,9 +754,6 @@ function sanitizeId_(value) {
     .slice(0, 64);
 }
 
-/**
- * ตรวจสอบความปลอดภัย URL — อนุญาตเฉพาะ http/https และบล็อกสคีมอันตราย/IP ภายใน
- */
 function validateAndNormalizeUrl_(rawUrl) {
   const url = String(rawUrl || '').trim();
   if (!url || url.length > MAX_LENGTHS.url) {
@@ -375,28 +808,17 @@ function generateId_(prefix) {
 }
 
 /* ============================================================================
- * CRUD Handlers
+ * CRUD Handlers (All Audited with Before / After Snapshots)
  * ========================================================================== */
 
-function setupIfNeeded_(ss) {
-  if (
-    !ss.getSheetByName(SHEET_NAMES.LINKS) ||
-    !ss.getSheetByName(SHEET_NAMES.TOPICS) ||
-    !ss.getSheetByName(SHEET_NAMES.ORGS) ||
-    !ss.getSheetByName(SHEET_NAMES.AUDIT)
-  ) {
-    setupDatabase();
-  }
-}
-
-function handleBootstrapSeed_(ss, payload, actor) {
+function handleBootstrapSeed_(ss, payload, actorEmail) {
   const linksSheet = ss.getSheetByName(SHEET_NAMES.LINKS);
   const topicsSheet = ss.getSheetByName(SHEET_NAMES.TOPICS);
   const orgsSheet = ss.getSheetByName(SHEET_NAMES.ORGS);
 
-  // ป้องกันการเขียนทับหากมีข้อมูลในฐานข้อมูลแล้ว
+  // ป้องกันการเขียนทับหรือรีเซ็ตหากมีข้อมูลในฐานข้อมูลแล้ว
   if (linksSheet.getLastRow() > 1 || topicsSheet.getLastRow() > 1 || orgsSheet.getLastRow() > 1) {
-    return 'ฐานข้อมูลมีข้อมูลอยู่แล้ว';
+    return 'ฐานข้อมูลมีข้อมูลอยู่แล้ว (ไม่เขียนทับข้อมูลเดิม)';
   }
 
   const now = nowIso_();
@@ -460,11 +882,21 @@ function handleBootstrapSeed_(ss, payload, actor) {
     linksSheet.getRange(2, 1, linkRows.length, linkRows[0].length).setValues(linkRows);
   }
 
-  appendAudit_(ss, 'ตั้งค่าฐานข้อมูลตั้งต้น', 'system', 'seed', 'นำเข้าข้อมูลตั้งต้น', 'นำเข้าข้อมูล ' + links.length + ' ระบบ', actor);
+  appendAudit_(
+    ss,
+    'ตั้งค่าฐานข้อมูลตั้งต้น',
+    'system',
+    'seed',
+    'นำเข้าข้อมูลตั้งต้น',
+    'นำเข้าข้อมูล ' + links.length + ' ระบบ',
+    actorEmail,
+    null,
+    { topicsCount: topics.length, orgsCount: orgs.length, linksCount: links.length }
+  );
   return 'นำเข้าข้อมูลตั้งต้นลง Google Sheets เรียบร้อยแล้ว';
 }
 
-function handleCreateLink_(ss, item, actor) {
+function handleCreateLink_(ss, item, actorEmail) {
   const name = sanitizePlainText_(item.name, MAX_LENGTHS.name);
   if (!name) throw new Error('กรุณาระบุชื่อระบบ');
 
@@ -475,7 +907,7 @@ function handleCreateLink_(ss, item, actor) {
   const existing = sheetToObjects_(sheet);
 
   for (let i = 0; i < existing.length; i++) {
-    if (!toBool_(existing[i].is_deleted) && canonicalUrlKey_(existing[i].url) === urlKey) {
+    if (!toBool_(existing[i].is_deleted, false) && canonicalUrlKey_(existing[i].url) === urlKey) {
       throw new Error('URL นี้มีอยู่ในระบบแล้ว (' + existing[i].name + ')');
     }
   }
@@ -511,11 +943,25 @@ function handleCreateLink_(ss, item, actor) {
     '',
   ]);
 
-  appendAudit_(ss, 'เพิ่มลิงก์', 'link', id, name, 'เพิ่มระบบใหม่ (' + ownerOrg + ')', actor);
+  const after = {
+    id: id,
+    name: name,
+    url: url,
+    description: description,
+    topics: topics,
+    orgs: orgs,
+    ownerOrg: ownerOrg,
+    orgLevel: orgLevel,
+    visible: visible,
+    sortOrder: sortOrder,
+    isDeleted: false,
+  };
+
+  appendAudit_(ss, 'เพิ่มลิงก์', 'link', id, name, 'เพิ่มระบบใหม่ (' + ownerOrg + ')', actorEmail, null, after);
   return 'เพิ่มลิงก์เรียบร้อยแล้ว';
 }
 
-function handleUpdateLink_(ss, item, actor) {
+function handleUpdateLink_(ss, item, actorEmail) {
   const id = sanitizeId_(item.id);
   if (!id) throw new Error('ไม่พบรหัสรายการที่ต้องการแก้ไข');
 
@@ -532,23 +978,25 @@ function handleUpdateLink_(ss, item, actor) {
 
   const sheet = ss.getSheetByName(SHEET_NAMES.LINKS);
   const rows = sheetToObjects_(sheet);
-  let targetRowIndex = -1;
+  let targetIdx = -1;
 
   for (let i = 0; i < rows.length; i++) {
     if (rows[i].id === id) {
-      targetRowIndex = i + 2;
-    } else if (!toBool_(rows[i].is_deleted) && canonicalUrlKey_(rows[i].url) === urlKey) {
+      targetIdx = i;
+    } else if (!toBool_(rows[i].is_deleted, false) && canonicalUrlKey_(rows[i].url) === urlKey) {
       throw new Error('URL ซ้ำกับรายการที่มีอยู่แล้ว (' + rows[i].name + ')');
     }
   }
 
-  if (targetRowIndex === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
+  if (targetIdx === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
 
+  const before = serializeLinkRow_(rows[targetIdx], targetIdx);
+  const targetRowIndex = targetIdx + 2;
   const description = sanitizePlainText_(item.description || '', MAX_LENGTHS.description);
   const ownerOrg = sanitizePlainText_(item.ownerOrg || '', MAX_LENGTHS.ownerOrg) || 'หน่วยงานราชการ';
   const orgLevel = sanitizePlainText_(item.orgLevel || '', MAX_LENGTHS.orgLevel) || 'สำนัก/กอง/ศูนย์';
   const visible = item.visible !== false;
-  const sortOrder = Number(item.sortOrder) > 0 ? Math.floor(Number(item.sortOrder)) : rows[targetRowIndex - 2].sort_order || 1;
+  const sortOrder = Number(item.sortOrder) > 0 ? Math.floor(Number(item.sortOrder)) : before.sortOrder || 1;
   const now = nowIso_();
 
   sheet.getRange(targetRowIndex, 2, 1, 9).setValues([
@@ -566,11 +1014,25 @@ function handleUpdateLink_(ss, item, actor) {
   ]);
   sheet.getRange(targetRowIndex, 13).setValue(now);
 
-  appendAudit_(ss, 'แก้ไขลิงก์', 'link', id, name, 'ปรับปรุงข้อมูลระบบงาน', actor);
+  const after = {
+    id: id,
+    name: name,
+    url: url,
+    description: description,
+    topics: topics,
+    orgs: orgs,
+    ownerOrg: ownerOrg,
+    orgLevel: orgLevel,
+    visible: visible,
+    sortOrder: sortOrder,
+    isDeleted: before.isDeleted,
+  };
+
+  appendAudit_(ss, 'แก้ไขลิงก์', 'link', id, name, 'ปรับปรุงข้อมูลระบบงาน', actorEmail, before, after);
   return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
 }
 
-function handleToggleLinkVisibility_(ss, rawId, visible, actor) {
+function handleToggleLinkVisibility_(ss, rawId, visible, actorEmail) {
   const id = sanitizeId_(rawId);
   const sheet = ss.getSheetByName(SHEET_NAMES.LINKS);
   const rows = sheetToObjects_(sheet);
@@ -579,24 +1041,29 @@ function handleToggleLinkVisibility_(ss, rawId, visible, actor) {
   });
   if (idx === -1) throw new Error('ไม่พบรายการลิงก์');
 
+  const before = serializeLinkRow_(rows[idx], idx);
   const nextVisible = Boolean(visible);
   const rowNum = idx + 2;
   sheet.getRange(rowNum, 9).setValue(nextVisible);
   sheet.getRange(rowNum, 13).setValue(nowIso_());
+
+  const after = Object.assign({}, before, { visible: nextVisible });
 
   appendAudit_(
     ss,
     nextVisible ? 'เปิดการแสดงลิงก์' : 'ปิดการแสดงลิงก์',
     'link',
     id,
-    rows[idx].name,
+    before.name,
     nextVisible ? 'เปลี่ยนสถานะเป็นแสดงผล' : 'เปลี่ยนสถานะเป็นซ่อนชั่วคราว',
-    actor
+    actorEmail,
+    { id: before.id, name: before.name, visible: before.visible },
+    { id: after.id, name: after.name, visible: after.visible }
   );
   return nextVisible ? 'เปิดการแสดงลิงก์แล้ว' : 'ปิดการแสดงลิงก์แล้ว';
 }
 
-function handleCreateGroup_(ss, sheetName, entityType, item, actor) {
+function handleCreateGroup_(ss, sheetName, entityType, item, actorEmail) {
   const title = sanitizePlainText_(item.title, MAX_LENGTHS.title);
   if (!title) throw new Error('กรุณาระบุชื่อหมวดหมู่หรือหน่วยงาน');
 
@@ -605,7 +1072,7 @@ function handleCreateGroup_(ss, sheetName, entityType, item, actor) {
   const rows = sheetToObjects_(sheet);
 
   for (let i = 0; i < rows.length; i++) {
-    if (!toBool_(rows[i].is_deleted) && String(rows[i].title).trim().toLowerCase() === title.toLowerCase()) {
+    if (!toBool_(rows[i].is_deleted, false) && String(rows[i].title).trim().toLowerCase() === title.toLowerCase()) {
       throw new Error('มีชื่อนี้อยู่ในระบบแล้ว');
     }
   }
@@ -627,6 +1094,8 @@ function handleCreateGroup_(ss, sheetName, entityType, item, actor) {
     '',
   ]);
 
+  const after = { id: id, title: title, subtitle: subtitle, sortOrder: sortOrder, isDeleted: false };
+
   appendAudit_(
     ss,
     entityType === 'topic' ? 'เพิ่มหมวดภารกิจ' : 'เพิ่มหน่วยงาน',
@@ -634,12 +1103,14 @@ function handleCreateGroup_(ss, sheetName, entityType, item, actor) {
     id,
     title,
     subtitle || 'สร้างรายการใหม่',
-    actor
+    actorEmail,
+    null,
+    after
   );
   return entityType === 'topic' ? 'เพิ่มหมวดภารกิจเรียบร้อยแล้ว' : 'เพิ่มหน่วยงานเรียบร้อยแล้ว';
 }
 
-function handleUpdateGroup_(ss, sheetName, entityType, item, actor) {
+function handleUpdateGroup_(ss, sheetName, entityType, item, actorEmail) {
   const id = sanitizeId_(item.id);
   const title = sanitizePlainText_(item.title, MAX_LENGTHS.title);
   if (!id || !title) throw new Error('กรุณาระบุข้อมูลให้ครบถ้วน');
@@ -652,9 +1123,12 @@ function handleUpdateGroup_(ss, sheetName, entityType, item, actor) {
   });
   if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
 
+  const before = serializeGroupRow_(rows[idx], idx, entityType);
   const rowNum = idx + 2;
   sheet.getRange(rowNum, 2, 1, 2).setValues([[escapeForSheetCell_(title), escapeForSheetCell_(subtitle)]]);
   sheet.getRange(rowNum, 8).setValue(nowIso_());
+
+  const after = { id: id, title: title, subtitle: subtitle, sortOrder: before.sortOrder, isDeleted: before.isDeleted };
 
   appendAudit_(
     ss,
@@ -663,12 +1137,14 @@ function handleUpdateGroup_(ss, sheetName, entityType, item, actor) {
     id,
     title,
     'ปรับปรุงชื่อหรือคำอธิบาย',
-    actor
+    actorEmail,
+    { id: before.id, title: before.title, subtitle: before.subtitle },
+    { id: after.id, title: after.title, subtitle: after.subtitle }
   );
   return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
 }
 
-function handleSoftDeleteEntity_(ss, sheetName, entityType, rawId, actor) {
+function handleSoftDeleteEntity_(ss, sheetName, entityType, rawId, actorEmail) {
   const id = sanitizeId_(rawId);
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
@@ -677,20 +1153,33 @@ function handleSoftDeleteEntity_(ss, sheetName, entityType, rawId, actor) {
   });
   if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการลบ');
 
+  const isLink = entityType === 'link';
+  const before = isLink ? serializeLinkRow_(rows[idx], idx) : serializeGroupRow_(rows[idx], idx, entityType);
   const rowNum = idx + 2;
   const now = nowIso_();
-  const isLink = entityType === 'link';
 
   sheet.getRange(rowNum, isLink ? 11 : 7).setValue(true);
   sheet.getRange(rowNum, isLink ? 13 : 8).setValue(now);
   sheet.getRange(rowNum, isLink ? 14 : 9).setValue(now);
 
-  const label = isLink ? rows[idx].name : rows[idx].title;
-  appendAudit_(ss, 'ย้ายลงถังขยะ', entityType, id, label, 'Soft Delete (สามารถกู้คืนได้)', actor);
+  const label = isLink ? before.name : before.title;
+  const after = Object.assign({}, before, { isDeleted: true, deletedAt: now });
+
+  appendAudit_(
+    ss,
+    'ย้ายลงถังขยะ',
+    entityType,
+    id,
+    label,
+    'Soft Delete (สามารถกู้คืนได้)',
+    actorEmail,
+    before,
+    after
+  );
   return 'ย้ายรายการลงถังขยะเรียบร้อยแล้ว';
 }
 
-function handleRestoreEntity_(ss, sheetName, entityType, rawId, actor) {
+function handleRestoreEntity_(ss, sheetName, entityType, rawId, actorEmail) {
   const id = sanitizeId_(rawId);
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
@@ -703,33 +1192,51 @@ function handleRestoreEntity_(ss, sheetName, entityType, rawId, actor) {
   if (isLink) {
     const restoreKey = canonicalUrlKey_(rows[idx].url);
     for (let i = 0; i < rows.length; i++) {
-      if (i !== idx && !toBool_(rows[i].is_deleted) && canonicalUrlKey_(rows[i].url) === restoreKey) {
+      if (i !== idx && !toBool_(rows[i].is_deleted, false) && canonicalUrlKey_(rows[i].url) === restoreKey) {
         throw new Error('ไม่สามารถกู้คืนได้ เนื่องจากมี URL นี้อยู่ในรายการปัจจุบันแล้ว');
       }
     }
   }
 
+  const before = isLink ? serializeLinkRow_(rows[idx], idx) : serializeGroupRow_(rows[idx], idx, entityType);
   const rowNum = idx + 2;
   const now = nowIso_();
   sheet.getRange(rowNum, isLink ? 11 : 7).setValue(false);
   sheet.getRange(rowNum, isLink ? 13 : 8).setValue(now);
   sheet.getRange(rowNum, isLink ? 14 : 9).setValue('');
 
-  const label = isLink ? rows[idx].name : rows[idx].title;
-  appendAudit_(ss, 'กู้คืนรายการ', entityType, id, label, 'กู้คืนจากถังขยะ', actor);
+  const label = isLink ? before.name : before.title;
+  const after = Object.assign({}, before, { isDeleted: false, deletedAt: '' });
+
+  appendAudit_(ss, 'กู้คืนรายการ', entityType, id, label, 'กู้คืนจากถังขยะ', actorEmail, before, after);
   return 'กู้คืนรายการเรียบร้อยแล้ว';
 }
 
-function handleReorderEntities_(ss, sheetName, entityType, orderIds, actor) {
+function handleReorderEntities_(ss, sheetName, entityType, orderIds, actorEmail) {
   if (!Array.isArray(orderIds) || orderIds.length === 0) {
     throw new Error('ไม่พบข้อมูลลำดับที่ต้องการจัดเรียง');
   }
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
+  const beforeOrder = rows
+    .filter(function (r) {
+      return !toBool_(r.is_deleted, false);
+    })
+    .sort(function (a, b) {
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    })
+    .map(function (r) {
+      return r.id;
+    });
+
   const orderMap = {};
+  const cleanOrder = [];
   for (let i = 0; i < orderIds.length; i++) {
     const cleanId = sanitizeId_(orderIds[i]);
-    if (cleanId) orderMap[cleanId] = i + 1;
+    if (cleanId && !orderMap[cleanId]) {
+      orderMap[cleanId] = i + 1;
+      cleanOrder.push(cleanId);
+    }
   }
 
   const isLink = entityType === 'link';
@@ -745,12 +1252,25 @@ function handleReorderEntities_(ss, sheetName, entityType, orderIds, actor) {
     }
   }
 
-  appendAudit_(ss, 'จัดลำดับการแสดงผล', entityType, 'reorder', entityType, 'ปรับลำดับการแสดงผลใหม่', actor);
+  appendAudit_(
+    ss,
+    'จัดลำดับการแสดงผล',
+    entityType,
+    'reorder',
+    entityType,
+    'ปรับลำดับการแสดงผลใหม่',
+    actorEmail,
+    { order: beforeOrder },
+    { order: cleanOrder }
+  );
   return 'บันทึกลำดับการแสดงผลเรียบร้อยแล้ว';
 }
 
-function appendAudit_(ss, action, entityType, entityId, entityName, detail, actor) {
+function appendAudit_(ss, action, entityType, entityId, entityName, detail, actorEmail, beforeObj, afterObj) {
   const sheet = ss.getSheetByName(SHEET_NAMES.AUDIT);
+  const beforeJson = beforeObj ? safeJsonStringify_(beforeObj, 1800) : '';
+  const afterJson = afterObj ? safeJsonStringify_(afterObj, 1800) : '';
+
   sheet.appendRow([
     generateId_('log'),
     nowIso_(),
@@ -759,94 +1279,153 @@ function appendAudit_(ss, action, entityType, entityId, entityName, detail, acto
     escapeForSheetCell_(entityId),
     escapeForSheetCell_(sanitizePlainText_(entityName, 160)),
     escapeForSheetCell_(sanitizePlainText_(detail, 260)),
-    escapeForSheetCell_(actor),
+    escapeForSheetCell_(sanitizePlainText_(actorEmail, MAX_LENGTHS.actor)),
+    escapeForSheetCell_(beforeJson),
+    escapeForSheetCell_(afterJson),
   ]);
 }
 
+function safeJsonStringify_(obj, maxLen) {
+  try {
+    const s = JSON.stringify(obj);
+    return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+  } catch (_) {
+    return '';
+  }
+}
+
 /* ============================================================================
- * Read & Serialization Helpers
+ * Read & Serialization Helpers (Role-Scoped)
  * ========================================================================== */
 
-function readAllData_(ss) {
+function serializeLinkRow_(r, idx) {
+  return {
+    id: String(r.id || ''),
+    name: unescapeFromSheetCell_(r.name),
+    url: unescapeFromSheetCell_(r.url),
+    description: unescapeFromSheetCell_(r.description),
+    topics: parseJsonArray_(r.topics_json),
+    orgs: parseJsonArray_(r.orgs_json),
+    ownerOrg: unescapeFromSheetCell_(r.owner_org),
+    orgLevel: unescapeFromSheetCell_(r.org_level),
+    visible: toBool_(r.visible, true),
+    sortOrder: Number(r.sort_order) || idx + 1,
+    isDeleted: toBool_(r.is_deleted, false),
+    createdAt: String(r.created_at || ''),
+    updatedAt: String(r.updated_at || ''),
+    deletedAt: String(r.deleted_at || ''),
+  };
+}
+
+function serializeGroupRow_(r, idx, entityType) {
+  return {
+    id: String(r.id || ''),
+    title: unescapeFromSheetCell_(r.title),
+    subtitle: unescapeFromSheetCell_(r.subtitle),
+    icon: String(r.icon || (entityType === 'topic' ? 'topic-hospital' : 'org-external')),
+    keywords: unescapeFromSheetCell_(r.keywords),
+    sortOrder: Number(r.sort_order) || idx + 1,
+    isDeleted: toBool_(r.is_deleted, false),
+    updatedAt: String(r.updated_at || ''),
+    deletedAt: String(r.deleted_at || ''),
+  };
+}
+
+function serializeAdminRow_(r) {
+  const email = normalizeEmail_(r.email);
+  const isPrimary = email === PRIMARY_SUPER_ADMIN_EMAIL;
+  return {
+    email: email,
+    role: isPrimary ? ROLES.SUPER_ADMIN : String(r.role || ROLES.ADMIN),
+    status: isPrimary ? ADMIN_STATUS.ACTIVE : String(r.status || ADMIN_STATUS.REVOKED),
+    grantedAt: String(r.granted_at || ''),
+    grantedBy: unescapeFromSheetCell_(r.granted_by),
+    revokedAt: isPrimary ? '' : String(r.revoked_at || ''),
+    revokedBy: isPrimary ? '' : unescapeFromSheetCell_(r.revoked_by),
+    updatedAt: String(r.updated_at || ''),
+    isPrimary: isPrimary,
+  };
+}
+
+function readPublicData_(ss) {
+  return readDataForRole_(ss, ROLES.NONE);
+}
+
+function readDataForRole_(ss, role) {
   const linksRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.LINKS));
   const topicsRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.TOPICS));
   const orgsRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.ORGS));
-  const auditRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.AUDIT));
 
-  const links = linksRaw
+  let links = linksRaw
     .map(function (r, idx) {
-      return {
-        id: String(r.id || ''),
-        name: unescapeFromSheetCell_(r.name),
-        url: unescapeFromSheetCell_(r.url),
-        description: unescapeFromSheetCell_(r.description),
-        topics: parseJsonArray_(r.topics_json),
-        orgs: parseJsonArray_(r.orgs_json),
-        ownerOrg: unescapeFromSheetCell_(r.owner_org),
-        orgLevel: unescapeFromSheetCell_(r.org_level),
-        visible: toBool_(r.visible, true),
-        sortOrder: Number(r.sort_order) || idx + 1,
-        isDeleted: toBool_(r.is_deleted, false),
-        createdAt: String(r.created_at || ''),
-        updatedAt: String(r.updated_at || ''),
-        deletedAt: String(r.deleted_at || ''),
-      };
+      return serializeLinkRow_(r, idx);
     })
     .sort(function (a, b) {
       return a.sortOrder - b.sortOrder;
     });
 
-  const topics = topicsRaw
+  let topics = topicsRaw
     .map(function (r, idx) {
-      return {
-        id: String(r.id || ''),
-        title: unescapeFromSheetCell_(r.title),
-        subtitle: unescapeFromSheetCell_(r.subtitle),
-        icon: String(r.icon || 'topic-hospital'),
-        keywords: unescapeFromSheetCell_(r.keywords),
-        sortOrder: Number(r.sort_order) || idx + 1,
-        isDeleted: toBool_(r.is_deleted, false),
-        updatedAt: String(r.updated_at || ''),
-        deletedAt: String(r.deleted_at || ''),
-      };
+      return serializeGroupRow_(r, idx, 'topic');
     })
     .sort(function (a, b) {
       return a.sortOrder - b.sortOrder;
     });
 
-  const orgs = orgsRaw
+  let orgs = orgsRaw
     .map(function (r, idx) {
-      return {
-        id: String(r.id || ''),
-        title: unescapeFromSheetCell_(r.title),
-        subtitle: unescapeFromSheetCell_(r.subtitle),
-        icon: String(r.icon || 'org-external'),
-        keywords: unescapeFromSheetCell_(r.keywords),
-        sortOrder: Number(r.sort_order) || idx + 1,
-        isDeleted: toBool_(r.is_deleted, false),
-        updatedAt: String(r.updated_at || ''),
-        deletedAt: String(r.deleted_at || ''),
-      };
+      return serializeGroupRow_(r, idx, 'org');
     })
     .sort(function (a, b) {
       return a.sortOrder - b.sortOrder;
     });
 
-  const auditLogs = auditRaw
-    .map(function (r) {
-      return {
-        id: String(r.id || ''),
-        timestamp: String(r.timestamp || ''),
-        action: unescapeFromSheetCell_(r.action),
-        entityType: unescapeFromSheetCell_(r.entity_type),
-        entityId: String(r.entity_id || ''),
-        entityName: unescapeFromSheetCell_(r.entity_name),
-        detail: unescapeFromSheetCell_(r.detail),
-        actor: unescapeFromSheetCell_(r.actor),
-      };
-    })
-    .reverse()
-    .slice(0, 150);
+  // Public users only receive active, visible records (never hidden, deleted, admins, or auditLogs)
+  if (role === ROLES.NONE) {
+    links = links.filter(function (l) {
+      return !l.isDeleted && l.visible;
+    });
+    topics = topics.filter(function (t) {
+      return !t.isDeleted;
+    });
+    orgs = orgs.filter(function (o) {
+      return !o.isDeleted;
+    });
+  }
+
+  let auditLogs = [];
+  let admins = [];
+
+  if (role === ROLES.SUPER_ADMIN) {
+    const auditRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.AUDIT));
+    auditLogs = auditRaw
+      .map(function (r) {
+        return {
+          id: String(r.id || ''),
+          timestamp: String(r.timestamp || ''),
+          action: unescapeFromSheetCell_(r.action),
+          entityType: unescapeFromSheetCell_(r.entity_type),
+          entityId: String(r.entity_id || ''),
+          entityName: unescapeFromSheetCell_(r.entity_name),
+          detail: unescapeFromSheetCell_(r.detail),
+          actor: unescapeFromSheetCell_(r.actor),
+          beforeData: unescapeFromSheetCell_(r.before_json || ''),
+          afterData: unescapeFromSheetCell_(r.after_json || ''),
+        };
+      })
+      .reverse()
+      .slice(0, 200);
+
+    const adminsRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.ADMINS));
+    admins = adminsRaw.map(serializeAdminRow_);
+    // Ensure primary Super Admin always appears first
+    admins.sort(function (a, b) {
+      if (a.isPrimary && !b.isPrimary) return -1;
+      if (!a.isPrimary && b.isPrimary) return 1;
+      if (a.status !== b.status) return a.status === ADMIN_STATUS.ACTIVE ? -1 : 1;
+      return String(b.grantedAt || '').localeCompare(String(a.grantedAt || ''));
+    });
+  }
 
   let lastUpdated = '';
   const allDates = links
@@ -859,9 +1438,6 @@ function readAllData_(ss) {
       }),
       orgs.map(function (x) {
         return x.updatedAt;
-      }),
-      auditLogs.map(function (x) {
-        return x.timestamp;
       })
     )
     .filter(Boolean)
@@ -870,16 +1446,23 @@ function readAllData_(ss) {
     lastUpdated = allDates[allDates.length - 1];
   }
 
-  return {
+  const out = {
     links: links,
     topics: topics,
     orgs: orgs,
-    auditLogs: auditLogs,
     lastUpdated: lastUpdated,
   };
+
+  if (role === ROLES.SUPER_ADMIN) {
+    out.auditLogs = auditLogs;
+    out.admins = admins;
+  }
+
+  return out;
 }
 
 function sheetToObjects_(sheet) {
+  if (!sheet) return [];
   const lastRow = sheet.getLastRow();
   const lastCol = sheet.getLastColumn();
   if (lastRow <= 1 || lastCol === 0) return [];
