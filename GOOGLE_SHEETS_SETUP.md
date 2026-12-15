@@ -1,109 +1,109 @@
-# คู่มือการติดตั้ง Digital Health Link Center (GitHub Pages + Google Sign-In RBAC + Google Sheets)
+# คู่มือการติดตั้งและเปิดใช้งาน Digital Health Link Center (GitHub Pages + First-Time Setup + Username/Password RBAC + Google Sheets)
 
-คู่มือนี้อธิบายการตั้งค่าระบบ **Authentication (Sign in with Google)**, **Role-Based Access Control (RBAC)**, **Admin Management** และ **Audit Log (ก่อน/หลังแก้ไข)** บนโครงสร้างฟรี 100% (ไม่มีค่าใช้จ่าย/ไม่ต้องเปิด Billing) โดยยังคงข้อมูลเดิมใน Google Sheets และ URL เดิมบน GitHub Pages (`https://tithitac2022-blip.github.io/digital-health-link-center/`)
+คู่มือนี้อธิบายการติดตั้งและอัปเกรดระบบ **Digital Health Link Center** ด้วยระบบยืนยันตัวตน **Username (Email) และ Password ฝั่ง Backend** พร้อม **หน้าตั้งรหัสผ่านครั้งแรก (First-Time Setup)** ที่ยืนยันสิทธิ์ด้วย **รหัสเปิดใช้งานแบบใช้ครั้งเดียวจาก Backend**, **PBKDF2-HMAC-SHA256 Password Hashing**, **Session Token แบบมีวันหมดอายุ**, **Role-Based Access Control (RBAC)**, **User Management** และ **Audit Log (ก่อน/หลังแก้ไข)** บนโครงสร้างฟรี 100% (ไม่มีค่าใช้จ่าย ไม่ต้องเปิด Billing และ **ไม่ต้องตั้งค่า Google OAuth / Google Cloud Console**) โดยยังคงข้อมูลเดิมใน Google Sheets และ URL เดิมบน GitHub Pages (`https://tithitac2022-blip.github.io/digital-health-link-center/`)
 
 ---
 
 ## โครงสร้างสิทธิ์ (RBAC)
 
-- **Super Admin หลักของหน่วยงาน (ถาวร ไม่สามารถลบหรือเพิกถอนได้):** `digitalhealthnayok@gmail.com`
+- **Super Admin หลักเพียงบัญชีเดียว (ถาวร ไม่สามารถลบ ระงับ หรือเพิกถอนได้):** `digitalhealthnayok@gmail.com`
+  - ไม่กำหนดรหัสผ่านเริ่มต้นไว้ใน Source Code หรือ GitHub — เจ้าของบัญชีตั้งรหัสผ่านด้วยตนเองผ่านหน้า **First-Time Setup** ด้วยรหัสเปิดใช้งานแบบใช้ครั้งเดียวจาก Backend
   - เพิ่ม/แก้ไข/จัดลำดับ/เปิด-ปิดการแสดง/ลบ และกู้คืนลิงก์ หมวดหมู่ และหน่วยงานทั้งหมด
-  - เพิ่มสิทธิ์ Admin หรือแต่งตั้ง/เพิกถอน Super Admin รองด้วยอีเมล Gmail ได้ทันที (รองรับการเปลี่ยนผู้ดูแลในอนาคตโดยไม่ต้องแก้โค้ด)
-  - ดูรายชื่อผู้มีสิทธิ์ทั้งหมด และดู Audit Log (ก่อน/หลังแก้ไข)
-- **Super Admin เริ่มต้น (ผู้พัฒนาระบบ — รองรับการส่งมอบงาน):** `tithita.c.2022@gmail.com`
-  - มีสิทธิ์จัดการลิงก์ หมวดหมู่ หน่วยงาน กู้คืนข้อมูล ดู Audit Log และเพิ่ม/เพิกถอนสิทธิ์ Admin เท่าเทียมกัน
-  - ไม่สามารถเพิกถอนสิทธิ์บัญชีหลักของหน่วยงานหรือ Super Admin อื่นได้ และบัญชีหลักของหน่วยงานสามารถเพิกถอนออกได้ทันทีหลังส่งมอบงานโดยไม่กระทบระบบ
-- **Admin (บัญชี Gmail ที่ได้รับอนุมัติจาก Super Admin และสถานะเป็น Active):**
-  - เพิ่ม แก้ไข จัดลำดับ เปิด-ปิดการแสดง และลบลิงก์ได้
-  - ไม่สามารถจัดการหมวดหมู่/หน่วยงาน, จัดการสิทธิ์ผู้ดูแล, ดู Audit Log ระดับ Super Admin หรือกู้คืนรายการที่ถูกลบได้
+  - สร้างบัญชีผู้ใช้งาน **`Admin`** เพิ่มเติม, ระงับบัญชี, เปิดใช้งาน, เพิกถอนสิทธิ์ และรีเซ็ตรหัสผ่านชั่วคราวได้ทันที
+  - ดูรายชื่อผู้ใช้งานทั้งหมดและตรวจสอบ Audit Log (ก่อน/หลังแก้ไข)
+- **Admin (บัญชีที่ Super Admin สร้างและสถานะเป็น Active):**
+  - ได้รับรหัสผ่านชั่วคราวแบบใช้ครั้งเดียวและถูกบังคับเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก
+  - เพิ่ม แก้ไข จัดลำดับ เปิด-ปิดการแสดง ลบลิงก์ (Soft Delete) และเปลี่ยนรหัสผ่านของตนเองได้
+  - ไม่สามารถจัดการหมวดหมู่/หน่วยงาน จัดการผู้ใช้งาน ดู Audit Log หรือกู้คืนรายการที่ถูกลบได้
 - **ผู้ใช้ทั่วไป (Public User):**
-  - เปิดดู ค้นหา สลับมุมมอง และเข้าลิงก์ทุกรายการได้โดยไม่ต้องเข้าสู่ระบบ
-  - ปุ่มจัดการข้อมูลทั้งหมดถูกซ่อน และ Backend จะปฏิเสธคำขอแก้ไขที่ไม่มี Google ID Token ที่ผ่านการตรวจสอบสิทธิ์ทุกครั้ง
+  - เปิดดู ค้นหา สลับมุมมอง (ตามภารกิจ / ตามหน่วยงาน) และเปิดลิงก์ที่เผยแพร่ได้ทั้งหมด **โดยไม่ต้องเข้าสู่ระบบ**
+  - ไม่มีระบบสมัครสมาชิกด้วยตนเอง ปุ่มจัดการข้อมูลทั้งหมดถูกซ่อน และ Backend ปฏิเสธคำขอแก้ไขที่ไม่มี Session Token ที่ถูกต้องทุกครั้ง (`401`)
 
-> สำหรับขั้นตอนการส่งมอบงาน การโอนความเป็นเจ้าของระบบ การสำรองข้อมูล และการถอดถอนบัญชีผู้พัฒนาในอนาคต ดูรายละเอียดฉบับสมบูรณ์ได้ที่ไฟล์ **`HANDOVER_MANUAL.md`**
-
----
-
-## ส่วนที่ 1: สร้าง Google OAuth 2.0 Web Client ID (ฟรี ไม่ต้องเปิด Billing)
-
-> ใช้เฉพาะค่า **Client ID** (ค่าสาธารณะสำหรับฝั่งเว็บ) และ **ห้ามนำ Client Secret ใส่ลงในโค้ดหรือ GitHub Repository โดยเด็ดขาด**
-
-1. เข้าไปที่ [Google Cloud Console](https://console.cloud.google.com/) ด้วยบัญชี Google (เช่น `digitalhealthnayok@gmail.com`)
-2. สร้างโปรเจกต์ใหม่ (หรือเลือกโปรเจกต์เดิมที่มีอยู่) — **ไม่ต้องผูกบัตรเครดิตหรือเปิด Billing**
-3. ไปที่เมนู **APIs & Services** → **OAuth consent screen** (หรือ **Google Auth Platform → Branding / Audience**):
-   - เลือก User Type เป็น **External**
-   - กรอกชื่อแอป เช่น `Digital Health Link Center` และอีเมลติดต่อ `digitalhealthnayok@gmail.com`
-   - ตั้งสถานะการเผยแพร่เป็น **In production** เพื่อให้บัญชี Gmail ทั่วไปที่ได้รับอนุมัติเป็น Admin สามารถลงชื่อเข้าใช้ได้ (ไม่ต้องขอ Verify App เพิ่มเติม เพราะใช้เฉพาะข้อมูลพื้นฐานของ Sign in with Google: อีเมลและชื่อโปรไฟล์)
-4. ไปที่ **APIs & Services** → **Credentials** → กด **+ Create Credentials** → **OAuth client ID**:
-   - Application type: **Web application**
-   - Name: `Digital Health Link Center Web`
-   - **Authorized JavaScript origins** (สำคัญมาก — ห้ามมี `/` ปิดท้าย):
-     - `https://tithitac2022-blip.github.io`
-     - (ถ้าต้องการทดสอบในเครื่อง ให้เพิ่ม `http://localhost:3000` ด้วย)
-   - กด **Create** แล้วคัดลอกเฉพาะค่า **Client ID** (รูปแบบ `xxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com`)
+> สำหรับรายละเอียดการส่งมอบงาน การโอนความเป็นเจ้าของ และการสำรองข้อมูล ดูฉบับสมบูรณ์ได้ที่ **`HANDOVER_MANUAL.md`**
 
 ---
 
-## ส่วนที่ 2: อัปเกรด Google Sheets และ Google Apps Script (ไม่ลบข้อมูลเดิม)
+## ส่วนที่ 1: อัปเกรด Google Sheets และ Google Apps Script (ไม่ลบข้อมูลเดิม)
 
 1. เปิดไฟล์ **Google Sheets** เดิมที่ใช้เป็นฐานข้อมูลกลาง (`Digital Health Link Center DB`) — **ห้ามสร้างไฟล์ใหม่ทับหากต้องการเก็บข้อมูลเดิม**
 2. ไปที่เมนู **ส่วนขยาย (Extensions)** → **Apps Script**
 3. แทนที่โค้ดใน `Code.gs` ด้วยโค้ดล่าสุดทั้งหมดจากไฟล์ `google-apps-script/Code.gs` แล้วกด **บันทึก (Save)**
-4. ตั้งค่า **Script Properties** เพื่อยืนยัน Google ID Token ฝั่ง Backend:
-   - ไปที่เมนูรูปเฟือง **การตั้งค่าโปรเจกต์ (Project Settings)** ทางซ้ายมือ
-   - เลื่อนลงมาที่หัวข้อ **คุณสมบัติของสคริปต์ (Script Properties)** → กด **เพิ่มคุณสมบัติของสคริปต์ (Add script property)**
-   - **คุณสมบัติ (Property):** `GOOGLE_CLIENT_ID`
-   - **ค่า (Value):** วาง **Client ID** จากส่วนที่ 1
-   - กด **บันทึกคุณสมบัติของสคริปต์ (Save script properties)**
-5. กลับไปที่หน้าตัวแก้ไขโค้ด (`Editor`) เลือกฟังก์ชัน `setupDatabase` ที่แถบด้านบน แล้วกด **เรียกใช้ (Run)**:
-   - ระบบจะทำงานแบบ **Non-destructive** (ไม่ลบและไม่รีเซ็ตข้อมูลเดิมใน `Links`, `Topics`, `Organizations`, `AuditLog`)
-   - สร้างแท็บ `Admins` อัตโนมัติ พร้อมกำหนดให้ `digitalhealthnayok@gmail.com` เป็น `super_admin` สถานะ `Active`
-   - เพิ่มคอลัมน์ `before_json` และ `after_json` ในแท็บ `AuditLog` อัตโนมัติหากยังไม่มี
-   - (แนะนำ) เลือกฟังก์ชัน `verifyBackendSetup` แล้วกด **เรียกใช้ (Run)** เพื่อตรวจสอบใน Execution Log ว่า `googleClientIdFormatValid: true`, `primarySuperAdminRoleResolved: "super_admin"`, `tokeninfoReachable: true` และจำนวนแถวข้อมูลเดิมอยู่ครบ
-6. เผยแพร่ Web App เวอร์ชันใหม่:
-   - กด **ทำให้ใช้งานได้ (Deploy)** → **จัดการการทำให้ใช้งานได้ (Manage deployments)** → กดไอคอนรูปดินสอแก้ไข Deployment เดิม (เพื่อรักษา URL เดิม) หรือเลือก **การทำให้ใช้งานได้รายการใหม่ (New deployment)** หากติดตั้งครั้งแรก
-   - **ดำเนินการในชื่อ (Execute as):** ฉัน (Me)
-   - **ผู้ที่มีสิทธิ์เข้าถึง (Who has access):** ทุกคน (Anyone)
+4. เลือกฟังก์ชัน **`setupDatabase`** ที่แถบด้านบน แล้วกด **เรียกใช้ (Run)** และอนุญาตสิทธิ์ที่ระบบร้องขอ:
+   - ทำงานแบบ **Non-destructive** (ไม่ลบและไม่รีเซ็ตข้อมูลเดิมใน `Links`, `Topics`, `Organizations`, `AuditLog`)
+   - สร้างแท็บ **`Users`** (เก็บข้อมูลบัญชีและ PBKDF2 Password Hash) และแท็บ **`Sessions`** (เก็บ SHA-256 Hash ของ Session Token และวันหมดอายุ) อัตโนมัติ
+   - เพิ่มคอลัมน์ `before_json` และ `after_json` ในแท็บ `AuditLog` หากยังไม่มี
+   - สร้างแถวบัญชี Super Admin หลักเพียงบัญชีเดียวคือ **`digitalhealthnayok@gmail.com`** โดยเว้น `password_hash` ว่างไว้ (**ไม่ฝังรหัสผ่านในโค้ด**)
+5. **สร้างรหัสเปิดใช้งานแบบใช้ครั้งเดียว (One-Time Activation Code) จากฝั่ง Backend:**
+   - เลือกฟังก์ชัน **`generateFirstTimeActivationCode`** แล้วกด **เรียกใช้ (Run)**
+   - เปิดดู **Execution Log** และคัดลอกค่า **`activationCode`** (รูปแบบ `XXXX-XXXX-XXXX-XXXX-XXXX` อายุ 24 ชั่วโมง) เก็บไว้เป็นความลับ
+   - *ความปลอดภัย:* ระบบเก็บเฉพาะค่า **SHA-256 Hash** ของรหัสเปิดใช้งานไว้ใน Script Properties เท่านั้น (ไม่เก็บเป็นข้อความธรรมดาในโค้ดหรือ Google Sheets) หากมีบุคคลภายนอกพยายามเดาผิด 5 ครั้งจะถูกล็อก 15 นาที และหากผิดสะสมครบ 10 ครั้งระบบจะยกเลิกรหัสเปิดใช้งานเดิมอัตโนมัติ
+6. *(แนะนำ)* เลือกฟังก์ชัน **`verifyBackendSetup`** แล้วกด **เรียกใช้ (Run)** เพื่อตรวจสอบใน Execution Log ว่า:
+   - `minPasswordLength: 12`
+   - `singlePrimarySuperAdmin.username: "digitalhealthnayok@gmail.com"` และ `status: "Active"`
+   - `firstTimeSetup.firstTimeSetupOpen: true` และ `activationCodeIssued: true`
+   - จำนวนข้อมูลเดิมใน `Links`, `Topics`, `Organizations`, `AuditLog` อยู่ครบถ้วน
+7. เผยแพร่ Web App เวอร์ชันใหม่:
+   - กด **ทำให้ใช้งานได้ (Deploy)** → **จัดการการทำให้ใช้งานได้ (Manage deployments)** → กดไอคอนรูปดินสอแก้ไข Deployment เดิมเป็น **New version** (เพื่อรักษา Web App URL เดิม) หรือเลือก **New deployment** หากติดตั้งครั้งแรก
+   - **ดำเนินการในชื่อ (Execute as):** `Me` (ฉัน)
+   - **ผู้ที่มีสิทธิ์เข้าถึง (Who has access):** `Anyone` (ทุกคน)
    - กด **ทำให้ใช้งานได้ (Deploy)** และคัดลอก **Web App URL** (ลงท้ายด้วย `/exec`)
 
 ---
 
-## ส่วนที่ 3: เชื่อมต่อ Frontend กับ Backend (เลือกได้ 2 วิธี)
+## ส่วนที่ 2: เชื่อมต่อ Frontend กับ Backend (เลือกได้ 2 วิธี)
+
+> ระบบใช้ค่าสาธารณะเพียง **1 ค่า** คือ `APPS_SCRIPT_API_URL` (ไม่มี Google Client ID, ไม่มี Client Secret และไม่มีรหัสผ่านใน Frontend)
 
 ### วิธีที่ A (แนะนำ): ตั้งค่าผ่าน GitHub Repository Variables (ไม่ต้องแก้โค้ด)
 1. ไปที่ GitHub Repository `tithitac2022-blip/digital-health-link-center` → **Settings** → **Secrets and variables** → **Actions** → แท็บ **Variables**
-2. กด **New repository variable** เพิ่ม 2 ตัวแปร (ค่าสาธารณะ ไม่ใช่ Secret):
+2. เพิ่มหรืออัปเดตตัวแปร **1 ตัว**:
    - `APPS_SCRIPT_API_URL` = `https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec`
-   - `GOOGLE_CLIENT_ID` = `YOUR_PROJECT_NUMBER-XXXXXXXXXXXXXXXX.apps.googleusercontent.com`
-3. เมื่อ Push หรือสั่ง Run Workflow `Deploy Digital Health Link Center to GitHub Pages` ระบบจะฝังค่าทั้งสองลงใน `dist/index.html` อัตโนมัติ
+   - *(หากเคยสร้างตัวแปร `GOOGLE_CLIENT_ID` ไว้ก่อนหน้านี้ สามารถลบออกได้)*
+3. เมื่อ Push หรือสั่ง Run Workflow `Deploy Digital Health Link Center to GitHub Pages` ระบบจะฝังค่า `APPS_SCRIPT_API_URL` ลงใน `dist/index.html` อัตโนมัติ
 
 ### วิธีที่ B: กรอกในไฟล์ `index.html` โดยตรง
-1. เปิดไฟล์ `index.html` ค้นหาส่วนตั้งค่าใกล้ด้านบนของ `<script>`:
+1. เปิดไฟล์ `index.html` ค้นหาบรรทัดใกล้ด้านบนของ `<script>`:
    ```js
    const APPS_SCRIPT_API_URL = '';
-   const GOOGLE_CLIENT_ID = '';
    ```
-2. วางค่า **Web App URL** และ **OAuth 2.0 Web Client ID** ลงไป เช่น:
+2. วาง **Web App URL** ลงไป เช่น:
    ```js
    const APPS_SCRIPT_API_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
-   const GOOGLE_CLIENT_ID = 'YOUR_PROJECT_NUMBER-XXXXXXXXXXXXXXXX.apps.googleusercontent.com';
    ```
 3. บันทึกไฟล์แล้ว Push ขึ้น Branch `main` ของ Repository `tithitac2022-blip/digital-health-link-center`
 
 ---
 
-## ส่วนที่ 4: การ Deploy อัตโนมัติผ่าน GitHub Pages (GitHub Actions)
+## ส่วนที่ 3: การตั้งรหัสผ่านครั้งแรกผ่านหน้าเว็บ (First-Time Setup)
 
-- Repository ใช้ไฟล์ `.github/workflows/deploy.yml` ร่วมกับ Vite base path `/digital-health-link-center/`
-- ทุกครั้งที่ Push เข้า Branch `main` ระบบ GitHub Actions จะติดตั้ง dependencies, build โฟลเดอร์ `dist` และ Deploy ไปยัง GitHub Pages อัตโนมัติที่:
-  - `https://tithitac2022-blip.github.io/digital-health-link-center/`
-- ตรวจสอบที่ **Settings** → **Pages** ว่า Source ตั้งค่าเป็น **GitHub Actions**
+1. เปิดเว็บไซต์ `https://tithitac2022-blip.github.io/digital-health-link-center/`
+2. กดปุ่ม **เข้าสู่ระบบผู้ดูแล** มุมขวาบน — ระบบจะเปิดแท็บ **ตั้งรหัสผ่านครั้งแรก (First-Time Setup)** ให้อัตโนมัติ (ช่องบัญชีจะถูกล็อกไว้ที่ `digitalhealthnayok@gmail.com`)
+3. กรอกข้อมูลให้ครบถ้วน (ทุกช่องรหัสมีปุ่ม **แสดง/ซ่อนรหัสผ่าน** รูปดวงตา):
+   - **รหัสเปิดใช้งานแบบใช้ครั้งเดียว (Activation Code):** วางค่า `activationCode` ที่ได้จาก Execution Log
+   - **ตั้งรหัสผ่านใหม่:** ความยาวอย่างน้อย **12 ตัวอักษร** ประกอบด้วยตัวพิมพ์ใหญ่ (`A-Z`), ตัวพิมพ์เล็ก (`a-z`), ตัวเลข (`0-9`) และอักขระพิเศษ (เช่น `!@#$%`) อย่างน้อยอย่างละ 1 ตัว
+   - **ยืนยันรหัสผ่านใหม่:** กรอกรหัสผ่านให้ตรงกัน
+4. กด **ยืนยันและตั้งรหัสผ่านครั้งแรก**:
+   - Backend จะตรวจสอบ Activation Code, แฮชรหัสผ่านด้วย `PBKDF2-HMAC-SHA256` (100,000 รอบ + Salt สุ่ม 16 ไบต์) บันทึกลงชีต `Users`
+   - **ปิดหน้า First-Time Setup ถาวร** และ **ลบรหัสเปิดใช้งานออกจากระบบทันที** (ไม่สามารถนำรหัสเดิมมาใช้ซ้ำได้อีก)
+   - สร้าง Session และเข้าสู่ระบบสิทธิ์ **Super Admin** ให้ทันที
+5. **การเข้าสู่ระบบในครั้งถัดไป:** กด **เข้าสู่ระบบผู้ดูแล** → กรอก `digitalhealthnayok@gmail.com` และรหัสผ่านที่ตั้งไว้ สามารถกดปุ่ม **เปลี่ยนรหัสผ่าน** เพื่อเปลี่ยนรหัสผ่านตนเองได้ตลอดเวลา และกด **ออกจากระบบ** เพื่อยกเลิก Session ทันที
+
+---
+
+## ส่วนที่ 4: การกู้คืนรหัสผ่านฉุกเฉินสำหรับ Super Admin หลัก
+
+หากบัญชีหลัก `digitalhealthnayok@gmail.com` ลืมรหัสผ่านหรือถูกล็อกหลังจากเปิดใช้งานระบบไปแล้ว:
+1. เปิดไฟล์ Google Sheets ฐานข้อมูลด้วยบัญชี Google เจ้าของไฟล์ → **ส่วนขยาย (Extensions)** → **Apps Script**
+2. เลือกฟังก์ชัน **`resetPrimarySuperAdminPassword`** แล้วกด **เรียกใช้ (Run)**
+3. คัดลอกรหัสผ่านชั่วคราว 16 ตัวอักษรจาก Execution Log แล้วนำไปเข้าสู่ระบบปกติ — ระบบจะยกเลิกเซสชันเดิมทั้งหมดและบังคับตั้งรหัสผ่านใหม่ทันที *(โดยยังคงปิดหน้า First-Time Setup ถาวร)*
 
 ---
 
 ## ส่วนที่ 5: ขั้นตอนตรวจสอบหลัง Deploy จริง
 
-1. **ผู้ใช้ทั่วไป:** เปิดหน้าเว็บโดยไม่เข้าสู่ระบบ — ต้องเห็นลิงก์ทั้งหมด ค้นหา และสลับมุมมองได้ปกติ โดยไม่เห็นปุ่มเพิ่ม/แก้ไข/ลบ/จัดการสิทธิ์
-2. **เข้าสู่ระบบ Super Admin:** กดปุ่ม **เข้าสู่ระบบผู้ดูแล** มุมขวาบน และลงชื่อเข้าใช้ด้วย `digitalhealthnayok@gmail.com` — ต้องเห็นแถบสถานะ Super Admin และปุ่ม `จัดการ Admin`, `ประวัติการแก้ไข`, `กู้คืนรายการที่ลบ`
-3. **เพิ่ม/เพิกถอนสิทธิ์ Admin:** กด `จัดการ Admin` → ใส่อีเมล Google ของผู้ดูแล → กดเพิ่มสิทธิ์ → ทดสอบให้บัญชีนั้นเข้าสู่ระบบและแก้ไขข้อมูล จากนั้นกดเพิกถอนสิทธิ์ แล้วทดสอบว่าคำขอแก้ไขของบัญชีนั้นถูก Backend ปฏิเสธทันที
-4. **ตรวจสอบ Audit Log และการกู้คืน:** เปิด `ประวัติการแก้ไข` เพื่อตรวจสอบเวลา อีเมลผู้ดำเนินการ และข้อมูลก่อน/หลังแก้ไข และทดสอบกู้คืนรายการที่ถูกลบจาก `กู้คืนรายการที่ลบ`
+1. **ผู้ใช้ทั่วไป:** เปิดหน้าเว็บโดยไม่เข้าสู่ระบบ — ต้องเห็นลิงก์ทั้งหมด ค้นหา และสลับมุมมองได้ปกติ โดยไม่เห็นปุ่มเพิ่ม/แก้ไข/ลบ/จัดการผู้ใช้งาน
+2. **First-Time Setup:** ตั้งรหัสผ่านครั้งแรกด้วยรหัสเปิดใช้งาน → เมื่อสำเร็จ หน้า First-Time Setup ต้องหายไปถาวร และไม่สามารถนำรหัสเปิดใช้งานเดิมมาใช้ซ้ำได้
+3. **ปุ่มแสดง/ซ่อนรหัสผ่าน:** ทดสอบกดปุ่มรูปดวงตาในหน้าตั้งรหัสผ่านครั้งแรก หน้าเข้าสู่ระบบ และหน้าเปลี่ยนรหัสผ่าน
+4. **การป้องกัน Brute Force:** ลองกรอกรหัสผ่านผิดครบ 5 ครั้ง → บัญชีต้องถูกล็อกชั่วคราว 15 นาที (`429`)
+5. **การจัดการผู้ใช้งาน (Super Admin):** เปิด **จัดการผู้ใช้งาน** → สร้างบัญชี `Admin` ใหม่ → คัดลอกรหัสผ่านชั่วคราว → ทดสอบให้ Admin เปลี่ยนรหัสผ่านและแก้ไขลิงก์ → ทดสอบรีเซ็ตรหัสผ่าน ระงับบัญชี (`Suspended`) หรือเพิกถอนสิทธิ์ (`Revoked`) แล้วตรวจสอบว่าเซสชันเดิมถูกปฏิเสธทันที (`401`)
+6. **Audit Log และการกู้คืน:** เปิด **ประวัติการแก้ไข** เพื่อตรวจสอบบันทึกการตั้งรหัสผ่านครั้งแรก การเข้าสู่ระบบ การเปลี่ยนรหัสผ่าน การเปลี่ยนแปลงสิทธิ์ และข้อมูลก่อน/หลังแก้ไข (ต้องไม่ปรากฏรหัสผ่านหรือ Activation Code ใน Audit Log)

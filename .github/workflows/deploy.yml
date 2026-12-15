@@ -42,7 +42,6 @@ jobs:
       - name: Build project
         env:
           VITE_APPS_SCRIPT_API_URL: ${{ vars.APPS_SCRIPT_API_URL }}
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
         run: npm run build
 
       - name: Verify dist output and .nojekyll

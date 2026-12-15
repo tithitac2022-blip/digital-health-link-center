@@ -1,41 +1,40 @@
 /**
- * ============================================================================
- * Digital Health Link Center — Google Apps Script Backend (Google Sheets DB)
- * พร้อมระบบ Google ID Token Authentication, RBAC และ Audit Log (Before/After)
- * กลุ่มงานสุขภาพดิจิทัล สำนักงานสาธารณสุขจังหวัดนครนายก
- * ============================================================================
+ * Digital Health Link Center — Google Apps Script Backend API
+ * ระบบยืนยันตัวตนด้วย Username (Email) & Password + First-Time Setup + RBAC + Session Management + Audit Log
+ * (ยกเลิก Google OAuth ทั้งหมด — ฟรี 100% ไม่ต้องตั้งค่า Google Cloud OAuth และไม่เปิด Billing)
  *
- * วิธีติดตั้งและอัปเกรด (ไม่รีเซ็ตฐานข้อมูลเดิม):
+ * โครงสร้างสิทธิ์ผู้ดูแล:
+ * - Super Admin หลักเพียงบัญชีเดียว: digitalhealthnayok@gmail.com (ไม่ฝังรหัสผ่านเริ่มต้นในโค้ด)
+ * - Admin เพิ่มเติม: สร้างและจัดการโดย Super Admin หลักผ่านระบบหลังบ้านเท่านั้น
+ *
+ * ขั้นตอนติดตั้ง / เปิดใช้งานครั้งแรกบน Google Sheets เดิม (ไม่ลบข้อมูลเดิม):
  * 1. เปิด Google Sheets ฐานข้อมูลเดิม "Digital Health Link Center DB"
  * 2. ไปที่เมนู ส่วนขยาย (Extensions) -> Apps Script
  * 3. วางโค้ดทั้งหมดในไฟล์นี้ลงใน Code.gs แล้วกดบันทึก
- * 4. ไปที่ การตั้งค่าโปรเจกต์ (Project Settings) -> คุณสมบัติของสคริปต์ (Script Properties)
- *    เพิ่ม Property:
- *      - ชื่อ (Property): GOOGLE_CLIENT_ID
- *      - ค่า (Value):    <OAuth 2.0 Web Client ID ของคุณจาก Google Cloud Console>
- *    (ไม่ต้องใช้และห้ามเก็บ Client Secret)
- * 5. เรียกใช้ฟังก์ชัน `setupDatabase` 1 ครั้ง (อนุญาตสิทธิ์ Google Sheets และ UrlFetchApp)
- *    - คงข้อมูลเดิมใน Links, Topics, Organizations, AuditLog ไว้ทั้งหมด
- *    - เพิ่มชีต `Admins` และกำหนด Super Admin เริ่มต้น 2 บัญชี:
- *        1) digitalhealthnayok@gmail.com (บัญชีหลักของหน่วยงาน — ถาวร ห้ามเพิกถอน)
- *        2) tithita.c.2022@gmail.com (ผู้พัฒนาระบบ — สามารถปรับเปลี่ยน/ถอดถอนหลังส่งมอบได้)
- *    - เพิ่มคอลัมน์ before_json และ after_json ใน AuditLog โดยไม่ลบประวัติเดิม
+ * 4. เรียกใช้ฟังก์ชัน `setupDatabase` 1 ครั้ง (สร้างชีต Users, Sessions และอัปเกรด AuditLog โดยไม่ลบข้อมูลเดิม)
+ * 5. เรียกใช้ฟังก์ชัน `generateFirstTimeActivationCode` 1 ครั้ง เพื่อสร้างรหัสเปิดใช้งานแบบใช้ครั้งเดียว (อายุ 24 ชั่วโมง)
+ *    - ระบบเก็บเฉพาะค่า SHA-256 Hash ของรหัสเปิดใช้งานไว้ใน Script Properties (ไม่เก็บเป็นข้อความธรรมดาในโค้ดหรือ Google Sheets)
  * 6. กด "ทำให้ใช้งานได้" (Deploy) -> "จัดการการทำให้ใช้งานได้" (Manage deployments)
  *    เลือกเวอร์ชันใหม่ (New version) แล้วกด Deploy
  *    - ดำเนินการในชื่อ (Execute as): ฉัน (Me)
  *    - ผู้ที่มีสิทธิ์เข้าถึง (Who has access): ทุกคน (Anyone)
+ * 7. เปิดหน้าเว็บไซต์ -> กด "เข้าสู่ระบบผู้ดูแล" -> เข้าสู่หน้า "ตั้งรหัสผ่านครั้งแรก (First-Time Setup)"
+ *    กรอกรหัสเปิดใช้งานและตั้งรหัสผ่านด้วยตนเอง (>= 12 ตัวอักษร: A-Z, a-z, 0-9, อักขระพิเศษ)
+ *    เมื่อตั้งรหัสผ่านสำเร็จ ระบบจะปิดหน้าตั้งค่าครั้งแรกถาวรและยกเลิกรหัสเปิดใช้งานทันทีโดยอัตโนมัติ
  */
 
 const PRIMARY_SUPER_ADMIN_EMAIL = 'digitalhealthnayok@gmail.com';
-const INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL = 'tithita.c.2022@gmail.com';
-const DEV_SUPER_ADMIN_SEEDED_PROP = 'DEV_SUPER_ADMIN_SEEDED';
+const FIRST_TIME_ACTIVATION_PROP = 'FIRST_TIME_SETUP_ACTIVATION_JSON';
+const FIRST_TIME_COMPLETED_PROP = 'FIRST_TIME_SETUP_COMPLETED';
+const EMERGENCY_RECOVERY_PASS_PROP = 'EMERGENCY_RECOVERY_PASS_PRIMARY';
 
 const SHEET_NAMES = {
   LINKS: 'Links',
   TOPICS: 'Topics',
   ORGS: 'Organizations',
   AUDIT: 'AuditLog',
-  ADMINS: 'Admins',
+  USERS: 'Users',
+  SESSIONS: 'Sessions',
 };
 
 const ROLES = {
@@ -44,14 +43,30 @@ const ROLES = {
   NONE: 'none',
 };
 
-const ADMIN_STATUS = {
+const USER_STATUS = {
   ACTIVE: 'Active',
+  SUSPENDED: 'Suspended',
   REVOKED: 'Revoked',
 };
 
+const AUTH_SECURITY = {
+  PBKDF2_ITERATIONS: 100000,
+  SALT_BYTES: 16,
+  KEY_BYTES: 32,
+  MIN_PASSWORD_LENGTH: 12,
+  MAX_PASSWORD_LENGTH: 128,
+  MAX_FAILED_LOGINS: 5,
+  LOCKOUT_MINUTES: 15,
+  SESSION_TTL_HOURS: 8,
+  MAX_LOGIN_ATTEMPTS_PER_CLIENT_PER_MIN: 12,
+  ACTIVATION_TTL_HOURS: 24,
+  MAX_ACTIVATION_FAILS_LOCK: 5,
+  MAX_ACTIVATION_FAILS_INVALIDATE: 10,
+};
+
 const RATE_LIMIT = {
-  MAX_PER_CLIENT_PER_MIN: 25,
-  MAX_GLOBAL_PER_MIN: 120,
+  MAX_PER_CLIENT_PER_MIN: 30,
+  MAX_GLOBAL_PER_MIN: 150,
   WINDOW_SECONDS: 60,
   MAX_PAYLOAD_BYTES: 16000,
   MAX_SEED_PAYLOAD_BYTES: 150000,
@@ -66,6 +81,7 @@ const MAX_LENGTHS = {
   title: 140,
   subtitle: 220,
   email: 160,
+  displayName: 120,
   actor: 160,
 };
 
@@ -111,19 +127,41 @@ const AUDIT_HEADERS = [
   'after_json',
 ];
 
-const ADMINS_HEADERS = [
-  'email',
+const USERS_HEADERS = [
+  'username',
+  'display_name',
   'role',
   'status',
-  'granted_at',
-  'granted_by',
-  'revoked_at',
-  'revoked_by',
+  'password_hash',
+  'must_change_password',
+  'failed_login_count',
+  'locked_until',
+  'created_at',
+  'created_by',
   'updated_at',
+  'updated_by',
+  'last_login_at',
 ];
 
+const SESSIONS_HEADERS = [
+  'session_id',
+  'token_hash',
+  'username',
+  'role',
+  'created_at',
+  'expires_at',
+  'last_seen_at',
+  'revoked',
+  'revoked_at',
+  'revoke_reason',
+];
+
+/* ============================================================================
+ * Setup, First-Time Setup Activation Code & Backend Diagnostics
+ * ========================================================================== */
+
 /**
- * เรียกใช้ฟังก์ชันนี้ 1 ครั้งหลังวางโค้ดเพื่อสร้าง/อัปเกรดโครงสร้างชีตโดยไม่ลบข้อมูลเดิม
+ * สร้างหรืออัปเกรดโครงสร้างชีตโดยไม่ลบข้อมูลเดิมใน Links, Topics, Organizations, AuditLog
  */
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -132,51 +170,245 @@ function setupDatabase() {
   ensureSheet_(ss, SHEET_NAMES.TOPICS, GROUP_HEADERS);
   ensureSheet_(ss, SHEET_NAMES.ORGS, GROUP_HEADERS);
   ensureSheet_(ss, SHEET_NAMES.AUDIT, AUDIT_HEADERS);
-  ensureSheet_(ss, SHEET_NAMES.ADMINS, ADMINS_HEADERS);
-  ensureInitialSuperAdmins_(ss);
+  ensureSheet_(ss, SHEET_NAMES.USERS, USERS_HEADERS);
+  ensureSheet_(ss, SHEET_NAMES.SESSIONS, SESSIONS_HEADERS);
+  ensurePrimarySuperAdminAccount_(ss);
 
-  Logger.log('Digital Health Link Center database & RBAC sheets are ready (non-destructive).');
+  Logger.log('Digital Health Link Center database & Auth tables are ready (non-destructive).');
 }
 
 /**
- * ฟังก์ชันตรวจสอบความพร้อมฝั่ง Backend (รันได้จาก Apps Script Editor โดยไม่แก้ไขข้อมูลเดิม)
+ * สร้างรหัสเปิดใช้งานแบบใช้ครั้งเดียว (One-Time Activation Code) สำหรับหน้าตั้งรหัสผ่านครั้งแรก
+ * - รันจาก Google Apps Script Editor โดยเจ้าของฐานข้อมูลเท่านั้น
+ * - ใช้งานได้เฉพาะบัญชี Super Admin หลัก (digitalhealthnayok@gmail.com) และใช้ได้ครั้งเดียวเท่านั้น
+ * - เก็บเฉพาะค่า SHA-256 Hash และวันหมดอายุ (24 ชม.) ใน Script Properties (ไม่เก็บในโค้ดหรือ Google Sheets)
+ * - เมื่อตั้งรหัสผ่านครั้งแรกสำเร็จ ระบบจะปิดหน้า First-Time Setup ถาวรและลบรหัสเปิดใช้งานทันที
+ */
+function generateFirstTimeActivationCode() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  setupDatabase();
+
+  const status = getFirstTimeSetupStatus_(ss);
+  if (!status.firstTimeSetupOpen) {
+    throw new Error(
+      'การตั้งรหัสผ่านครั้งแรกถูกปิดถาวรแล้ว เนื่องจากบัญชี ' +
+        PRIMARY_SUPER_ADMIN_EMAIL +
+        ' ได้ตั้งรหัสผ่านเรียบร้อยแล้ว (หากลืมรหัสผ่านในภายหลัง ให้เรียกใช้ resetPrimarySuperAdminPassword)'
+    );
+  }
+
+  const rawCode = generateActivationCode_();
+  const normalizedCode = normalizeActivationCode_(rawCode);
+  const nowMs = Date.now();
+  const createdAt = new Date(nowMs).toISOString();
+  const expiresAt = new Date(nowMs + AUTH_SECURITY.ACTIVATION_TTL_HOURS * 3600000).toISOString();
+
+  const record = {
+    codeHash: sha256Hex_(normalizedCode),
+    createdAt: createdAt,
+    expiresAt: expiresAt,
+    failedAttempts: 0,
+    totalFailedAttempts: 0,
+    lockedUntil: '',
+  };
+
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty(FIRST_TIME_ACTIVATION_PROP, JSON.stringify(record));
+
+  appendAudit_(
+    ss,
+    'สร้างรหัสเปิดใช้งานครั้งแรก',
+    'auth',
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    'สร้างรหัสเปิดใช้งานแบบใช้ครั้งเดียวสำหรับตั้งรหัสผ่านครั้งแรก (หมดอายุใน ' +
+      AUTH_SECURITY.ACTIVATION_TTL_HOURS +
+      ' ชั่วโมง)',
+    'system_init',
+    null,
+    { username: PRIMARY_SUPER_ADMIN_EMAIL, expiresAt: expiresAt }
+  );
+
+  const output = {
+    username: PRIMARY_SUPER_ADMIN_EMAIL,
+    activationCode: rawCode,
+    expiresAt: expiresAt,
+    ttlHours: AUTH_SECURITY.ACTIVATION_TTL_HOURS,
+    note: 'นำรหัสเปิดใช้งานนี้ไปกรอกที่หน้า "ตั้งรหัสผ่านครั้งแรก (First-Time Setup)" บนเว็บไซต์ รหัสนี้ใช้ได้ครั้งเดียวและจะถูกยกเลิกอัตโนมัติทันทีหลังตั้งรหัสผ่านสำเร็จ (ห้ามเผยแพร่สาธารณะ)',
+  };
+
+  Logger.log('=== ONE-TIME FIRST-TIME SETUP ACTIVATION CODE (DO NOT SHARE PUBLICLY) ===');
+  Logger.log(JSON.stringify(output, null, 2));
+  return output;
+}
+
+/**
+ * ฟังก์ชันฉุกเฉินสำหรับรีเซ็ตรหัสผ่านบัญชี Super Admin หลัก (digitalhealthnayok@gmail.com)
+ * ใช้เฉพาะกรณีลืมรหัสผ่านหลังจากเปิดใช้งานระบบไปแล้ว (รันจาก Apps Script Editor โดยเจ้าของไฟล์เท่านั้น)
+ * - ไม่เปิดหน้า First-Time Setup ซ้ำ (ยังคงปิดถาวร)
+ * - สุ่มรหัสผ่านชั่วคราว 16 ตัวอักษร และบังคับเปลี่ยนรหัสผ่านทันทีเมื่อเข้าสู่ระบบ
+ */
+function resetPrimarySuperAdminPassword() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  setupDatabase();
+
+  const found = findUserRecord_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+  if (!found) {
+    throw new Error('ไม่พบบัญชี ' + PRIMARY_SUPER_ADMIN_EMAIL + ' ในชีต Users');
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  let customPassword = '';
+  if (typeof props.getProperty === 'function') {
+    customPassword = String(props.getProperty(EMERGENCY_RECOVERY_PASS_PROP) || '');
+  }
+
+  let tempPassword = '';
+  let sourceMode = 'auto_generated';
+  if (customPassword) {
+    validateNewPasswordStrength_(customPassword);
+    tempPassword = customPassword;
+    sourceMode = 'script_property';
+  } else {
+    tempPassword = generateStrongTempPassword_(16);
+  }
+
+  const hash = hashPassword_(tempPassword);
+  const now = nowIso_();
+  found.sheet.getRange(found.rowNum, 3, 1, 6).setValues([[ROLES.SUPER_ADMIN, USER_STATUS.ACTIVE, hash, true, 0, '']]);
+  found.sheet.getRange(found.rowNum, 11, 1, 2).setValues([[now, 'system_recovery']]);
+
+  if (typeof props.deleteProperty === 'function') {
+    if (sourceMode === 'script_property') props.deleteProperty(EMERGENCY_RECOVERY_PASS_PROP);
+    props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+  }
+  if (typeof props.setProperty === 'function') {
+    props.setProperty(FIRST_TIME_COMPLETED_PROP, 'true');
+  }
+
+  revokeAllUserSessions_(ss, PRIMARY_SUPER_ADMIN_EMAIL, 'primary_emergency_reset');
+
+  appendAudit_(
+    ss,
+    'รีเซ็ตรหัสผ่านฉุกเฉิน',
+    'user',
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    'รีเซ็ตรหัสผ่านบัญชี Super Admin หลักจาก Apps Script Editor และยกเลิกเซสชันเดิมทั้งหมด',
+    'system_recovery',
+    null,
+    { username: PRIMARY_SUPER_ADMIN_EMAIL, role: ROLES.SUPER_ADMIN, status: USER_STATUS.ACTIVE, mustChangePassword: true }
+  );
+
+  if (sourceMode === 'script_property') {
+    const out = {
+      username: PRIMARY_SUPER_ADMIN_EMAIL,
+      role: ROLES.SUPER_ADMIN,
+      mode: 'custom_script_property_wiped',
+      mustChangePassword: true,
+      note: 'แฮชรหัสผ่านกู้คืนและลบค่าจาก Script Properties เรียบร้อยแล้ว กรุณาเข้าสู่ระบบและเปลี่ยนรหัสผ่านใหม่ทันที',
+    };
+    Logger.log('=== EMERGENCY PASSWORD RESET COMPLETE (CUSTOM PROPERTY WIPED) ===');
+    Logger.log(JSON.stringify(out, null, 2));
+    return out;
+  }
+
+  const output = {
+    username: PRIMARY_SUPER_ADMIN_EMAIL,
+    role: ROLES.SUPER_ADMIN,
+    mode: 'emergency_temp_password_one_time',
+    temporaryPassword: tempPassword,
+    mustChangePassword: true,
+    note: 'กรุณาคัดลอกรหัสผ่านชั่วคราวนี้แล้วเข้าสู่ระบบเพื่อเปลี่ยนรหัสผ่านใหม่ทันที (>= 12 ตัวอักษร — จะไม่แสดงซ้ำ)',
+  };
+  Logger.log('=== EMERGENCY ONE-TIME PASSWORD FOR ' + PRIMARY_SUPER_ADMIN_EMAIL + ' (DO NOT SHARE PUBLICLY) ===');
+  Logger.log(JSON.stringify(output, null, 2));
+  return output;
+}
+
+/**
+ * ตรวจสอบความพร้อมฝั่ง Backend (รันได้จาก Apps Script Editor โดยไม่แก้ไขข้อมูลเดิม)
  */
 function verifyBackendSetup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const clientId = getConfiguredClientId_();
-  const clientIdValid = Boolean(clientId && /\.apps\.googleusercontent\.com$/i.test(clientId));
-  const primaryRole = resolveUserRole_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
-  const devRole = resolveUserRole_(ss, INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL);
+  const usersSheet = ss.getSheetByName(SHEET_NAMES.USERS);
+  const users = usersSheet ? sheetToObjects_(usersSheet) : [];
+  const primaryUser = users.find(function (u) {
+    return normalizeEmail_(u.username) === PRIMARY_SUPER_ADMIN_EMAIL;
+  });
+  const setupStatus = getFirstTimeSetupStatus_(ss);
 
   const summary = {
-    primaryAgencySuperAdmin: PRIMARY_SUPER_ADMIN_EMAIL,
-    primaryAgencyRoleResolved: primaryRole,
-    initialDeveloperSuperAdmin: INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL,
-    initialDeveloperRoleResolved: devRole,
-    googleClientIdConfigured: Boolean(clientId),
-    googleClientIdFormatValid: clientIdValid,
+    authMode: 'username_password_pbkdf2_sha256_first_time_setup',
+    pbkdf2Iterations: AUTH_SECURITY.PBKDF2_ITERATIONS,
+    minPasswordLength: AUTH_SECURITY.MIN_PASSWORD_LENGTH,
+    sessionTtlHours: AUTH_SECURITY.SESSION_TTL_HOURS,
+    singlePrimarySuperAdmin: {
+      username: PRIMARY_SUPER_ADMIN_EMAIL,
+      exists: Boolean(primaryUser),
+      role: primaryUser ? String(primaryUser.role || '') : 'missing',
+      status: primaryUser ? String(primaryUser.status || '') : 'missing',
+      passwordInitialized: Boolean(primaryUser && String(primaryUser.password_hash || '').indexOf('pbkdf2_sha256$') === 0),
+      mustChangePassword: primaryUser ? toBool_(primaryUser.must_change_password, false) : false,
+    },
+    firstTimeSetup: {
+      firstTimeSetupOpen: setupStatus.firstTimeSetupOpen,
+      activationCodeIssued: setupStatus.activationCodeIssued,
+      permanentlyClosed: !setupStatus.firstTimeSetupOpen,
+    },
     sheets: {
       Links: ss.getSheetByName(SHEET_NAMES.LINKS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.LINKS).getLastRow() - 1) : -1,
       Topics: ss.getSheetByName(SHEET_NAMES.TOPICS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.TOPICS).getLastRow() - 1) : -1,
       Organizations: ss.getSheetByName(SHEET_NAMES.ORGS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.ORGS).getLastRow() - 1) : -1,
       AuditLog: ss.getSheetByName(SHEET_NAMES.AUDIT) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.AUDIT).getLastRow() - 1) : -1,
-      Admins: ss.getSheetByName(SHEET_NAMES.ADMINS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.ADMINS).getLastRow() - 1) : -1,
+      Users: users.length,
+      Sessions: ss.getSheetByName(SHEET_NAMES.SESSIONS) ? Math.max(0, ss.getSheetByName(SHEET_NAMES.SESSIONS).getLastRow() - 1) : -1,
     },
-    tokeninfoReachable: false,
   };
-
-  try {
-    const probe = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=probe', {
-      method: 'get',
-      muteHttpExceptions: true,
-    });
-    summary.tokeninfoReachable = probe.getResponseCode() === 400 || probe.getResponseCode() === 200;
-  } catch (err) {
-    summary.tokeninfoError = String(err && err.message ? err.message : err);
-  }
 
   Logger.log(JSON.stringify(summary, null, 2));
   return summary;
+}
+
+function getFirstTimeSetupStatus_(ss) {
+  const props = PropertiesService.getScriptProperties();
+  const completedFlag = String(props.getProperty(FIRST_TIME_COMPLETED_PROP) || '') === 'true';
+  const found = findUserRecord_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+  const hasPassword = Boolean(found && String(found.raw.password_hash || '').trim().indexOf('pbkdf2_sha256$') === 0);
+
+  // If password is already initialized in Users sheet, ensure First-Time Setup is permanently marked closed
+  if (hasPassword && !completedFlag) {
+    if (typeof props.setProperty === 'function') {
+      props.setProperty(FIRST_TIME_COMPLETED_PROP, 'true');
+    }
+    if (typeof props.deleteProperty === 'function') {
+      props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+    }
+  }
+
+  const firstTimeSetupOpen = !hasPassword && !completedFlag;
+  let activationCodeIssued = false;
+
+  if (firstTimeSetupOpen) {
+    const rawRec = String(props.getProperty(FIRST_TIME_ACTIVATION_PROP) || '').trim();
+    if (rawRec) {
+      try {
+        const rec = JSON.parse(rawRec);
+        const expiresMs = Date.parse(String(rec.expiresAt || ''));
+        if (rec && rec.codeHash && !isNaN(expiresMs) && expiresMs > Date.now()) {
+          activationCodeIssued = true;
+        }
+      } catch (_) {
+        activationCodeIssued = false;
+      }
+    }
+  }
+
+  return {
+    firstTimeSetupOpen: firstTimeSetupOpen,
+    activationCodeIssued: activationCodeIssued,
+    primaryUsername: PRIMARY_SUPER_ADMIN_EMAIL,
+  };
 }
 
 function ensureSheet_(ss, sheetName, headers) {
@@ -208,65 +440,42 @@ function ensureSheet_(ss, sheetName, headers) {
   return sheet;
 }
 
-function ensureInitialSuperAdmins_(ss) {
-  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
+function ensurePrimarySuperAdminAccount_(ss) {
+  const sheet = ss.getSheetByName(SHEET_NAMES.USERS);
   if (!sheet) return;
   const rows = sheetToObjects_(sheet);
   const now = nowIso_();
 
   let hasPrimary = false;
-  let hasDev = false;
-
   for (let i = 0; i < rows.length; i++) {
-    const rowEmail = normalizeEmail_(rows[i].email);
-    if (rowEmail === PRIMARY_SUPER_ADMIN_EMAIL) {
+    const uname = normalizeEmail_(rows[i].username);
+    if (uname === PRIMARY_SUPER_ADMIN_EMAIL) {
       hasPrimary = true;
       const rowNum = i + 2;
-      if (String(rows[i].role || '') !== ROLES.SUPER_ADMIN || String(rows[i].status || '') !== ADMIN_STATUS.ACTIVE) {
-        sheet.getRange(rowNum, 2, 1, 2).setValues([[ROLES.SUPER_ADMIN, ADMIN_STATUS.ACTIVE]]);
-        sheet.getRange(rowNum, 6, 1, 3).setValues([['', '', now]]);
+      if (String(rows[i].role || '') !== ROLES.SUPER_ADMIN || String(rows[i].status || '') !== USER_STATUS.ACTIVE) {
+        sheet.getRange(rowNum, 3, 1, 2).setValues([[ROLES.SUPER_ADMIN, USER_STATUS.ACTIVE]]);
+        sheet.getRange(rowNum, 11, 1, 2).setValues([[now, 'system_guard']]);
       }
-    } else if (rowEmail === INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL) {
-      hasDev = true;
+      break;
     }
   }
 
   if (!hasPrimary) {
     sheet.appendRow([
       PRIMARY_SUPER_ADMIN_EMAIL,
+      'กลุ่มงานสุขภาพดิจิทัล สสจ.นครนายก (Super Admin หลัก)',
       ROLES.SUPER_ADMIN,
-      ADMIN_STATUS.ACTIVE,
+      USER_STATUS.ACTIVE,
+      '', // password_hash ตั้งผ่านหน้า First-Time Setup ด้วย Activation Code จาก Backend เท่านั้น (ไม่ฝังในโค้ด)
+      false,
+      0,
+      '',
+      now,
+      'system',
       now,
       'system',
       '',
-      '',
-      now,
     ]);
-  }
-
-  // Seed initial developer Super Admin ONCE only; if the agency later revokes or removes
-  // the developer row during/after handover, never resurrect it automatically.
-  const props = PropertiesService.getScriptProperties();
-  const alreadySeededDev = String(props.getProperty(DEV_SUPER_ADMIN_SEEDED_PROP) || '') === 'true';
-
-  if (hasDev) {
-    if (!alreadySeededDev && typeof props.setProperty === 'function') {
-      props.setProperty(DEV_SUPER_ADMIN_SEEDED_PROP, 'true');
-    }
-  } else if (!alreadySeededDev) {
-    sheet.appendRow([
-      INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL,
-      ROLES.SUPER_ADMIN,
-      ADMIN_STATUS.ACTIVE,
-      now,
-      'system',
-      '',
-      '',
-      now,
-    ]);
-    if (typeof props.setProperty === 'function') {
-      props.setProperty(DEV_SUPER_ADMIN_SEEDED_PROP, 'true');
-    }
   }
 }
 
@@ -275,12 +484,21 @@ function setupIfNeeded_(ss) {
   const topics = ss.getSheetByName(SHEET_NAMES.TOPICS);
   const orgs = ss.getSheetByName(SHEET_NAMES.ORGS);
   const audit = ss.getSheetByName(SHEET_NAMES.AUDIT);
-  const admins = ss.getSheetByName(SHEET_NAMES.ADMINS);
+  const users = ss.getSheetByName(SHEET_NAMES.USERS);
+  const sessions = ss.getSheetByName(SHEET_NAMES.SESSIONS);
 
-  if (!links || !topics || !orgs || !audit || !admins || audit.getLastColumn() < AUDIT_HEADERS.length) {
+  if (
+    !links ||
+    !topics ||
+    !orgs ||
+    !audit ||
+    !users ||
+    !sessions ||
+    audit.getLastColumn() < AUDIT_HEADERS.length
+  ) {
     setupDatabase();
   } else {
-    ensureInitialSuperAdmins_(ss);
+    ensurePrimarySuperAdminAccount_(ss);
   }
 }
 
@@ -289,15 +507,16 @@ function setupIfNeeded_(ss) {
  * ========================================================================== */
 
 /**
- * GET Endpoint — อ่านข้อมูลสาธารณะเท่านั้น (สำหรับ Public User โดยไม่ต้องเข้าสู่ระบบ)
- * ไม่เปิดเผยรายการที่ถูกลบ, ลิงก์ที่ซ่อน, รายชื่อ Admin หรือ AuditLog
+ * GET Endpoint — อ่านข้อมูลสาธารณะและสถานะ First-Time Setup (เฉพาะค่า boolean ปลอดภัย)
+ * ไม่เปิดเผยลิงก์ที่ซ่อน, รายการที่ถูกลบ, Users, Sessions, Activation Code หรือ AuditLog
  */
 function doGet(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     setupIfNeeded_(ss);
     const data = readPublicData_(ss);
-    return jsonResponse_({ ok: true, data: data });
+    const setupStatus = getFirstTimeSetupStatus_(ss);
+    return jsonResponse_({ ok: true, data: data, setupStatus: setupStatus });
   } catch (err) {
     return jsonResponse_({
       ok: false,
@@ -307,7 +526,7 @@ function doGet(e) {
 }
 
 /**
- * POST Endpoint — ทุกคำสั่งต้องยืนยัน Google ID Token และตรวจสอบสิทธิ์ RBAC ที่ Backend
+ * POST Endpoint — จัดการ Login, Session, Password Change, User Management และ CRUD
  * ใช้ text/plain JSON body เพื่อรองรับ CORS จาก GitHub Pages โดยไม่ติด Preflight
  */
 function doPost(e) {
@@ -339,9 +558,9 @@ function doPost(e) {
       return jsonResponse_({ ok: false, status: 400, error: 'คำขอถูกปฏิเสธโดยระบบป้องกันสแปม' });
     }
 
-    // 2. Rate limiting (per client token + global)
+    // 2. Rate limiting (stricter bucket on login and first-time setup attempts)
     const clientToken = sanitizeId_(payload.clientToken || 'anon');
-    if (!checkRateLimit_(clientToken)) {
+    if (!checkRateLimit_(clientToken, action === 'login' || action === 'complete_first_time_setup')) {
       return jsonResponse_({
         ok: false,
         status: 429,
@@ -349,60 +568,81 @@ function doPost(e) {
       });
     }
 
-    // 3. Server-side Google ID Token verification (REQUIRED for ALL POST actions)
-    const authUser = verifyGoogleIdToken_(payload.idToken);
-
-    // 4. Acquire script lock to prevent concurrent corruption and race conditions on RBAC
+    // 3. Acquire script lock to prevent concurrent corruption and race conditions
     const locked = lock.tryLock(10000);
     if (!locked) {
       return jsonResponse_({
         ok: false,
         status: 503,
-        error: 'ระบบกำลังบันทึกข้อมูลจากผู้ใช้อื่น กรุณาลองใหม่อีกครั้ง',
+        error: 'ระบบกำลังประมวลผลคำขออื่น กรุณาลองใหม่อีกครั้ง',
       });
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     setupIfNeeded_(ss);
 
-    // 5. Server-side RBAC role resolution directly from backend Admins sheet
-    const role = resolveUserRole_(ss, authUser.email);
-    const authInfo = {
-      authenticated: true,
-      email: authUser.email,
-      name: authUser.name,
-      picture: authUser.picture,
-      role: role,
-      isPrimaryAgencyAdmin: authUser.email === PRIMARY_SUPER_ADMIN_EMAIL,
-    };
+    // 4a. First-Time Setup endpoint (one-time activation code verified strictly at Backend)
+    if (action === 'complete_first_time_setup') {
+      return handleCompleteFirstTimeSetup_(ss, payload);
+    }
 
-    // 5a. Session inspection endpoint (returns verified identity + role-scoped data)
+    // 4b. Public Login endpoint (Username + Password verified strictly at Backend)
+    if (action === 'login') {
+      return handleLogin_(ss, payload.username, payload.password);
+    }
+
+    // 5. All other POST actions require a valid, non-expired, non-revoked Backend Session
+    const sessionCtx = verifySessionToken_(ss, payload.sessionToken);
+    const authUser = sessionCtx.user;
+    const role = authUser.role;
+    const authInfo = buildAuthInfo_(authUser, sessionCtx.expiresAt);
+
+    // 5a. Logout endpoint (allowed even when mustChangePassword is true)
+    if (action === 'logout') {
+      revokeSessionById_(ss, sessionCtx.sessionId, 'user_logout');
+      appendAudit_(ss, 'ออกจากระบบ', 'auth', authUser.username, authUser.username, 'ผู้ใช้ออกจากระบบ', authUser.username, null, null);
+      return jsonResponse_({ ok: true, message: 'ออกจากระบบเรียบร้อยแล้ว' });
+    }
+
+    // 5b. Session inspection endpoint
     if (action === 'auth_me') {
-      const dataForRole = readDataForRole_(ss, role);
+      const dataForRole = authUser.mustChangePassword ? readPublicData_(ss) : readDataForRole_(ss, role);
       return jsonResponse_({
         ok: true,
         auth: authInfo,
         data: dataForRole,
-        message: role === ROLES.NONE ? 'บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ' : 'ยืนยันตัวตนสำเร็จ',
+        message: authUser.mustChangePassword
+          ? 'กรุณาเปลี่ยนรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ'
+          : 'ตรวจสอบเซสชันสำเร็จ',
       });
     }
 
-    // 5b. Reject unauthorized / revoked / non-admin users immediately on all other actions
-    if (role === ROLES.NONE) {
+    // 5c. Change own password endpoint (allowed & required when mustChangePassword is true)
+    if (action === 'change_password') {
+      return handleChangeOwnPassword_(ss, sessionCtx, payload.currentPassword, payload.newPassword);
+    }
+
+    // 5d. Enforce mandatory password change before ANY privileged operation
+    if (authUser.mustChangePassword) {
       return jsonResponse_({
         ok: false,
         status: 403,
+        code: 'MUST_CHANGE_PASSWORD',
         auth: authInfo,
-        error: 'ไม่มีสิทธิ์ดำเนินการ บัญชีของคุณไม่ได้รับอนุมัติหรือถูกเพิกถอนสิทธิ์แล้ว',
+        error: 'กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนดำเนินการอื่นในระบบ',
       });
     }
 
-    // 5c. Super Admin-only actions enforcement
+    // 5e. Super Admin-only actions enforcement
     const SUPER_ADMIN_ONLY_ACTIONS = {
       bootstrap_seed: true,
-      list_admins: true,
-      grant_admin: true,
-      revoke_admin: true,
+      list_users: true,
+      create_user: true,
+      update_user_role: true,
+      suspend_user: true,
+      activate_user: true,
+      revoke_user: true,
+      reset_user_password: true,
       restore_link: true,
       restore_topic: true,
       restore_org: true,
@@ -426,24 +666,43 @@ function doPost(e) {
       });
     }
 
-    // Actor is ALWAYS the verified Google email from ID Token (never client-supplied text)
-    const actorEmail = authUser.email;
+    // Actor is ALWAYS the authenticated session username from Backend
+    const actorEmail = authUser.username;
     let message = 'บันทึกข้อมูลเรียบร้อยแล้ว';
+    let extra = {};
 
     switch (action) {
-      case 'list_admins':
+      case 'list_users':
       case 'list_audit_logs':
         message = 'โหลดข้อมูลสำเร็จ';
         break;
       case 'bootstrap_seed':
         message = handleBootstrapSeed_(ss, payload, actorEmail);
         break;
-      case 'grant_admin':
-        message = handleGrantAdmin_(ss, payload.email, payload.role, actorEmail);
+      case 'create_user': {
+        const res = handleCreateUser_(ss, payload, actorEmail);
+        message = res.message;
+        extra = { temporaryPassword: res.temporaryPassword, targetUsername: res.username };
         break;
-      case 'revoke_admin':
-        message = handleRevokeAdmin_(ss, payload.email, actorEmail);
+      }
+      case 'update_user_role':
+        message = handleUpdateUserRole_(ss, payload.username, payload.role, actorEmail);
         break;
+      case 'suspend_user':
+        message = handleSetUserStatus_(ss, payload.username, USER_STATUS.SUSPENDED, actorEmail);
+        break;
+      case 'activate_user':
+        message = handleSetUserStatus_(ss, payload.username, USER_STATUS.ACTIVE, actorEmail);
+        break;
+      case 'revoke_user':
+        message = handleSetUserStatus_(ss, payload.username, USER_STATUS.REVOKED, actorEmail);
+        break;
+      case 'reset_user_password': {
+        const res = handleResetUserPassword_(ss, payload.username, actorEmail);
+        message = res.message;
+        extra = { temporaryPassword: res.temporaryPassword, targetUsername: res.username };
+        break;
+      }
       case 'create_link':
         message = handleCreateLink_(ss, payload.item || {}, actorEmail);
         break;
@@ -497,7 +756,9 @@ function doPost(e) {
     }
 
     const updatedData = readDataForRole_(ss, role);
-    return jsonResponse_({ ok: true, message: message, auth: authInfo, data: updatedData });
+    return jsonResponse_(
+      Object.assign({ ok: true, message: message, auth: authInfo, data: updatedData }, extra)
+    );
   } catch (err) {
     const statusCode = err && err.statusCode ? err.statusCode : 400;
     return jsonResponse_({
@@ -515,7 +776,7 @@ function doPost(e) {
 }
 
 /* ============================================================================
- * Authentication & RBAC Verification (Server-Side Only)
+ * Authentication, Session Management & Password Hashing (PBKDF2-HMAC-SHA256)
  * ========================================================================== */
 
 function createAuthError_(message, statusCode) {
@@ -524,295 +785,1140 @@ function createAuthError_(message, statusCode) {
   return err;
 }
 
-function getConfiguredClientId_() {
-  const props = PropertiesService.getScriptProperties();
-  return String(props.getProperty('GOOGLE_CLIENT_ID') || '').trim();
-}
-
-/**
- * ตรวจสอบ Google ID Token (JWT) กับ Google Tokeninfo Endpoint ที่ฝั่ง Backend ทุกครั้ง
- */
-function verifyGoogleIdToken_(rawToken) {
-  const idToken = String(rawToken || '').trim();
-  if (!idToken || idToken.length > 4096 || idToken.split('.').length !== 3) {
-    throw createAuthError_('กรุณาเข้าสู่ระบบด้วยบัญชี Google ก่อนดำเนินการ', 401);
-  }
-
-  const expectedClientId = getConfiguredClientId_();
-  if (!expectedClientId) {
-    throw createAuthError_(
-      'ยังไม่ได้ตั้งค่า GOOGLE_CLIENT_ID ใน Script Properties ของ Google Apps Script',
-      500
-    );
-  }
-
-  let resp;
-  try {
-    resp = UrlFetchApp.fetch(
-      'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken),
-      {
-        method: 'get',
-        muteHttpExceptions: true,
-      }
-    );
-  } catch (_) {
-    throw createAuthError_('ไม่สามารถติดต่อเซิร์ฟเวอร์ยืนยันตัวตนของ Google ได้', 503);
-  }
-
-  if (!resp || resp.getResponseCode() !== 200) {
-    throw createAuthError_('Google ID Token ไม่ถูกต้องหรือหมดอายุ กรุณาเข้าสู่ระบบใหม่', 401);
-  }
-
-  let info;
-  try {
-    info = JSON.parse(resp.getContentText() || '{}');
-  } catch (_) {
-    throw createAuthError_('ไม่สามารถอ่านข้อมูลการยืนยันตัวตนจาก Google ได้', 401);
-  }
-
-  const iss = String(info.iss || '');
-  if (iss !== 'https://accounts.google.com' && iss !== 'accounts.google.com') {
-    throw createAuthError_('ผู้ออก Token ไม่ถูกต้อง', 401);
-  }
-
-  if (String(info.aud || '') !== expectedClientId) {
-    throw createAuthError_('Google Client ID ไม่ตรงกับระบบนี้', 401);
-  }
-
-  const emailVerified = info.email_verified === true || String(info.email_verified).toLowerCase() === 'true';
-  if (!emailVerified) {
-    throw createAuthError_('บัญชี Google นี้ยังไม่ได้ยืนยันอีเมล', 401);
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (!info.exp || Number(info.exp) <= nowSec) {
-    throw createAuthError_('เซสชันการเข้าสู่ระบบหมดอายุแล้ว กรุณาเข้าสู่ระบบใหม่', 401);
-  }
-
-  const email = normalizeEmail_(info.email);
-  if (!isValidEmail_(email)) {
-    throw createAuthError_('ไม่พบอีเมลที่ถูกต้องใน Token', 401);
-  }
-
+function buildAuthInfo_(user, expiresAt) {
   return {
-    email: email,
-    name: sanitizePlainText_(info.name || email, 120),
-    picture: sanitizePictureUrl_(info.picture),
-    sub: String(info.sub || ''),
-    exp: Number(info.exp),
+    authenticated: true,
+    username: user.username,
+    displayName: user.displayName || user.username,
+    role: user.role,
+    isPrimaryAgencyAdmin: user.username === PRIMARY_SUPER_ADMIN_EMAIL,
+    mustChangePassword: Boolean(user.mustChangePassword),
+    expiresAt: String(expiresAt || ''),
   };
 }
 
-function resolveUserRole_(ss, email) {
-  const normalized = normalizeEmail_(email);
-  if (!normalized) return ROLES.NONE;
-
-  // บัญชีหลักของหน่วยงานเป็น Super Admin ถาวร ไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
-  if (normalized === PRIMARY_SUPER_ADMIN_EMAIL) {
-    return ROLES.SUPER_ADMIN;
-  }
-
-  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
-  if (!sheet) return ROLES.NONE;
+function findUserRecord_(ss, rawUsername) {
+  const username = normalizeEmail_(rawUsername);
+  if (!username) return null;
+  const sheet = ss.getSheetByName(SHEET_NAMES.USERS);
+  if (!sheet) return null;
   const rows = sheetToObjects_(sheet);
-
   for (let i = 0; i < rows.length; i++) {
-    if (normalizeEmail_(rows[i].email) === normalized) {
-      const status = String(rows[i].status || '').trim();
-      const role = String(rows[i].role || '').trim();
-      if (status === ADMIN_STATUS.ACTIVE) {
-        if (role === ROLES.SUPER_ADMIN) return ROLES.SUPER_ADMIN;
-        if (role === ROLES.ADMIN) return ROLES.ADMIN;
-      }
-      return ROLES.NONE;
+    if (normalizeEmail_(rows[i].username) === username) {
+      return {
+        rowNum: i + 2,
+        sheet: sheet,
+        raw: rows[i],
+        user: serializeUserRow_(rows[i]),
+      };
     }
   }
-  return ROLES.NONE;
+  return null;
+}
+
+function handleLogin_(ss, rawUsername, rawPassword) {
+  const username = normalizeEmail_(rawUsername);
+  const password = String(rawPassword || '');
+
+  if (!isValidEmail_(username) || !password || password.length > AUTH_SECURITY.MAX_PASSWORD_LENGTH) {
+    return jsonResponse_({
+      ok: false,
+      status: 401,
+      error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    });
+  }
+
+  const found = findUserRecord_(ss, username);
+  if (!found) {
+    // Perform dummy hash work to mitigate timing-based user enumeration
+    verifyPassword_(password, 'pbkdf2_sha256$1000$00112233445566778899aabbccddeeff$' + '0'.repeat(64));
+    return jsonResponse_({
+      ok: false,
+      status: 401,
+      error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    });
+  }
+
+  const u = found.user;
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+
+  // Check active status (primary agency Super Admin is always Active)
+  if (u.status !== USER_STATUS.ACTIVE) {
+    appendAudit_(
+      ss,
+      'เข้าสู่ระบบไม่สำเร็จ',
+      'auth',
+      u.username,
+      u.username,
+      'บัญชีอยู่ในสถานะ ' + u.status,
+      u.username,
+      null,
+      null
+    );
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      error: 'บัญชีนี้ถูกระงับหรือเพิกถอนสิทธิ์แล้ว กรุณาติดต่อ Super Admin หลักของหน่วยงาน',
+    });
+  }
+
+  // Check brute-force lockout window
+  if (u.lockedUntil) {
+    const lockedUntilMs = Date.parse(u.lockedUntil);
+    if (!isNaN(lockedUntilMs) && lockedUntilMs > nowMs) {
+      const remainMin = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 60000));
+      return jsonResponse_({
+        ok: false,
+        status: 429,
+        error: 'บัญชีถูกล็อกชั่วคราวเนื่องจากใส่รหัสผ่านผิดหลายครั้ง กรุณารอ ' + remainMin + ' นาทีแล้วลองใหม่',
+      });
+    }
+  }
+
+  const storedHash = String(found.raw.password_hash || '').trim();
+  if (!storedHash) {
+    const setupMsg =
+      u.username === PRIMARY_SUPER_ADMIN_EMAIL
+        ? 'บัญชีนี้ยังไม่ได้ตั้งรหัสผ่านครั้งแรก กรุณาใช้หน้า "ตั้งรหัสผ่านครั้งแรก (First-Time Setup)" พร้อมรหัสเปิดใช้งานจาก Backend'
+        : 'บัญชีนี้ยังไม่ได้ตั้งค่ารหัสผ่าน กรุณาติดต่อ Super Admin หลักของหน่วยงาน';
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      code: u.username === PRIMARY_SUPER_ADMIN_EMAIL ? 'FIRST_TIME_SETUP_REQUIRED' : 'PASSWORD_NOT_SET',
+      setupStatus: getFirstTimeSetupStatus_(ss),
+      error: setupMsg,
+    });
+  }
+
+  const passwordOk = verifyPassword_(password, storedHash);
+  if (!passwordOk) {
+    const nextFails = (Number(found.raw.failed_login_count) || 0) + 1;
+    let nextLockedUntil = '';
+    if (nextFails >= AUTH_SECURITY.MAX_FAILED_LOGINS) {
+      nextLockedUntil = new Date(nowMs + AUTH_SECURITY.LOCKOUT_MINUTES * 60000).toISOString();
+    }
+    found.sheet.getRange(found.rowNum, 7, 1, 2).setValues([[nextFails, nextLockedUntil]]);
+    found.sheet.getRange(found.rowNum, 11).setValue(now);
+
+    appendAudit_(
+      ss,
+      'เข้าสู่ระบบไม่สำเร็จ',
+      'auth',
+      u.username,
+      u.username,
+      nextLockedUntil
+        ? 'รหัสผ่านไม่ถูกต้องครบ ' + nextFails + ' ครั้ง (ล็อกบัญชี ' + AUTH_SECURITY.LOCKOUT_MINUTES + ' นาที)'
+        : 'รหัสผ่านไม่ถูกต้อง (ครั้งที่ ' + nextFails + '/' + AUTH_SECURITY.MAX_FAILED_LOGINS + ')',
+      u.username,
+      null,
+      null
+    );
+
+    if (nextLockedUntil) {
+      return jsonResponse_({
+        ok: false,
+        status: 429,
+        error:
+          'ใส่รหัสผ่านผิดเกิน ' +
+          AUTH_SECURITY.MAX_FAILED_LOGINS +
+          ' ครั้ง บัญชีถูกล็อกชั่วคราว ' +
+          AUTH_SECURITY.LOCKOUT_MINUTES +
+          ' นาที',
+      });
+    }
+    return jsonResponse_({
+      ok: false,
+      status: 401,
+      error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+    });
+  }
+
+  // Successful login: reset failed count & lockout, record last_login_at, issue new session
+  found.sheet.getRange(found.rowNum, 7, 1, 2).setValues([[0, '']]);
+  found.sheet.getRange(found.rowNum, 11).setValue(now);
+  found.sheet.getRange(found.rowNum, 13).setValue(now);
+
+  const session = createSession_(ss, u.username, u.role);
+  const authInfo = buildAuthInfo_(u, session.expiresAt);
+
+  appendAudit_(
+    ss,
+    'เข้าสู่ระบบสำเร็จ',
+    'auth',
+    u.username,
+    u.username,
+    u.mustChangePassword ? 'เข้าสู่ระบบด้วยรหัสผ่านชั่วคราว (รอเปลี่ยนรหัสผ่าน)' : 'เข้าสู่ระบบผู้ดูแล (' + u.role + ')',
+    u.username,
+    null,
+    { role: u.role, mustChangePassword: u.mustChangePassword }
+  );
+
+  const data = u.mustChangePassword ? readPublicData_(ss) : readDataForRole_(ss, u.role);
+  return jsonResponse_({
+    ok: true,
+    sessionToken: session.rawToken,
+    auth: authInfo,
+    data: data,
+    message: u.mustChangePassword
+      ? 'เข้าสู่ระบบสำเร็จ กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งาน'
+      : 'เข้าสู่ระบบสำเร็จ: ' + u.username,
+  });
+}
+
+function handleChangeOwnPassword_(ss, sessionCtx, rawCurrentPassword, rawNewPassword) {
+  const currentPassword = String(rawCurrentPassword || '');
+  const newPassword = String(rawNewPassword || '');
+  const username = sessionCtx.user.username;
+
+  const found = findUserRecord_(ss, username);
+  if (!found || found.user.status !== USER_STATUS.ACTIVE) {
+    throw createAuthError_('บัญชีผู้ใช้งานไม่พร้อมใช้งาน', 403);
+  }
+
+  const storedHash = String(found.raw.password_hash || '').trim();
+  if (!verifyPassword_(currentPassword, storedHash)) {
+    throw createAuthError_('รหัสผ่านปัจจุบันไม่ถูกต้อง', 400);
+  }
+
+  validateNewPasswordStrength_(newPassword);
+  if (currentPassword === newPassword) {
+    throw createAuthError_('รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม', 400);
+  }
+
+  const now = nowIso_();
+  const newHash = hashPassword_(newPassword);
+  found.sheet.getRange(found.rowNum, 5, 1, 4).setValues([[newHash, false, 0, '']]);
+  found.sheet.getRange(found.rowNum, 11, 1, 2).setValues([[now, escapeForSheetCell_(username)]]);
+
+  // Revoke ALL existing sessions on password change, then issue a fresh rotated session
+  revokeAllUserSessions_(ss, username, 'password_changed');
+  const freshSession = createSession_(ss, username, found.user.role);
+
+  const refreshedUser = Object.assign({}, found.user, { mustChangePassword: false });
+  const authInfo = buildAuthInfo_(refreshedUser, freshSession.expiresAt);
+
+  appendAudit_(
+    ss,
+    'เปลี่ยนรหัสผ่านตนเอง',
+    'user',
+    username,
+    username,
+    'เปลี่ยนรหัสผ่านสำเร็จและยกเลิกเซสชันเดิมทั้งหมด',
+    username,
+    { mustChangePassword: found.user.mustChangePassword },
+    { mustChangePassword: false }
+  );
+
+  const data = readDataForRole_(ss, refreshedUser.role);
+  return jsonResponse_({
+    ok: true,
+    sessionToken: freshSession.rawToken,
+    auth: authInfo,
+    data: data,
+    message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว',
+  });
+}
+
+function handleCompleteFirstTimeSetup_(ss, payload) {
+  const status = getFirstTimeSetupStatus_(ss);
+  if (!status.firstTimeSetupOpen) {
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      code: 'FIRST_TIME_SETUP_CLOSED',
+      setupStatus: status,
+      error: 'การตั้งรหัสผ่านครั้งแรกถูกปิดถาวรแล้ว กรุณาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านตามปกติ',
+    });
+  }
+
+  const username = normalizeEmail_(payload && payload.username);
+  if (username !== PRIMARY_SUPER_ADMIN_EMAIL) {
+    appendAudit_(
+      ss,
+      'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ',
+      'auth',
+      username || 'unknown',
+      username || 'unknown',
+      'พยายามตั้งรหัสผ่านครั้งแรกด้วยชื่อผู้ใช้ที่ไม่ใช่ Super Admin หลัก',
+      username || 'anonymous',
+      null,
+      null
+    );
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      error: 'การตั้งรหัสผ่านครั้งแรกอนุญาตเฉพาะบัญชี Super Admin หลัก (' + PRIMARY_SUPER_ADMIN_EMAIL + ') เท่านั้น',
+    });
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const rawRec = String(props.getProperty(FIRST_TIME_ACTIVATION_PROP) || '').trim();
+  if (!rawRec) {
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      code: 'ACTIVATION_CODE_MISSING',
+      setupStatus: status,
+      error: 'ยังไม่ได้สร้างรหัสเปิดใช้งานครั้งแรก หรือรหัสถูกยกเลิกแล้ว กรุณารันฟังก์ชัน generateFirstTimeActivationCode ใน Apps Script Editor',
+    });
+  }
+
+  let rec;
+  try {
+    rec = JSON.parse(rawRec);
+  } catch (_) {
+    if (typeof props.deleteProperty === 'function') props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      code: 'ACTIVATION_CODE_INVALID_STATE',
+      setupStatus: getFirstTimeSetupStatus_(ss),
+      error: 'ข้อมูลรหัสเปิดใช้งานไม่สมบูรณ์ กรุณารันฟังก์ชัน generateFirstTimeActivationCode ใหม่ใน Apps Script Editor',
+    });
+  }
+
+  const nowMs = Date.now();
+  const expiresMs = Date.parse(String(rec.expiresAt || ''));
+  if (!rec || !rec.codeHash || isNaN(expiresMs) || expiresMs <= nowMs) {
+    if (typeof props.deleteProperty === 'function') props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+    return jsonResponse_({
+      ok: false,
+      status: 403,
+      code: 'ACTIVATION_CODE_EXPIRED',
+      setupStatus: getFirstTimeSetupStatus_(ss),
+      error: 'รหัสเปิดใช้งานครั้งแรกหมดอายุแล้ว กรุณารันฟังก์ชัน generateFirstTimeActivationCode ใหม่ใน Apps Script Editor',
+    });
+  }
+
+  if (rec.lockedUntil) {
+    const lockedUntilMs = Date.parse(String(rec.lockedUntil));
+    if (!isNaN(lockedUntilMs) && lockedUntilMs > nowMs) {
+      const remainMin = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 60000));
+      return jsonResponse_({
+        ok: false,
+        status: 429,
+        error: 'ระงับการยืนยันรหัสเปิดใช้งานชั่วคราวเนื่องจากกรอกผิดหลายครั้ง กรุณารอ ' + remainMin + ' นาทีแล้วลองใหม่',
+      });
+    }
+    rec.lockedUntil = '';
+  }
+
+  const normalizedInputCode = normalizeActivationCode_(payload && payload.activationCode);
+  const inputHash = normalizedInputCode ? sha256Hex_(normalizedInputCode) : '';
+  if (!normalizedInputCode || !constantTimeEqual_(inputHash, String(rec.codeHash || ''))) {
+    rec.failedAttempts = (Number(rec.failedAttempts) || 0) + 1;
+    rec.totalFailedAttempts = (Number(rec.totalFailedAttempts) || 0) + 1;
+
+    if (rec.totalFailedAttempts >= AUTH_SECURITY.MAX_ACTIVATION_FAILS_INVALIDATE) {
+      if (typeof props.deleteProperty === 'function') props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+      appendAudit_(
+        ss,
+        'ยกเลิกรหัสเปิดใช้งานอัตโนมัติ',
+        'auth',
+        PRIMARY_SUPER_ADMIN_EMAIL,
+        PRIMARY_SUPER_ADMIN_EMAIL,
+        'กรอกรหัสเปิดใช้งานครั้งแรกผิดสะสมครบ ' + rec.totalFailedAttempts + ' ครั้ง ระบบยกเลิกรหัสเดิมเพื่อความปลอดภัย',
+        'anonymous',
+        null,
+        null
+      );
+      return jsonResponse_({
+        ok: false,
+        status: 403,
+        code: 'ACTIVATION_CODE_REVOKED',
+        setupStatus: getFirstTimeSetupStatus_(ss),
+        error: 'กรอกรหัสเปิดใช้งานผิดหลายครั้ง ระบบยกเลิกรหัสเปิดใช้งานเดิมอัตโนมัติ กรุณาสร้างรหัสใหม่จาก Apps Script Editor',
+      });
+    }
+
+    if (rec.failedAttempts >= AUTH_SECURITY.MAX_ACTIVATION_FAILS_LOCK) {
+      rec.failedAttempts = 0;
+      rec.lockedUntil = new Date(nowMs + AUTH_SECURITY.LOCKOUT_MINUTES * 60000).toISOString();
+      props.setProperty(FIRST_TIME_ACTIVATION_PROP, JSON.stringify(rec));
+      appendAudit_(
+        ss,
+        'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ',
+        'auth',
+        PRIMARY_SUPER_ADMIN_EMAIL,
+        PRIMARY_SUPER_ADMIN_EMAIL,
+        'กรอกรหัสเปิดใช้งานผิดครบ ' + AUTH_SECURITY.MAX_ACTIVATION_FAILS_LOCK + ' ครั้ง (ล็อกชั่วคราว ' + AUTH_SECURITY.LOCKOUT_MINUTES + ' นาที)',
+        'anonymous',
+        null,
+        null
+      );
+      return jsonResponse_({
+        ok: false,
+        status: 429,
+        error: 'กรอกรหัสเปิดใช้งานผิดหลายครั้ง ระงับการยืนยันชั่วคราว ' + AUTH_SECURITY.LOCKOUT_MINUTES + ' นาที',
+      });
+    }
+
+    props.setProperty(FIRST_TIME_ACTIVATION_PROP, JSON.stringify(rec));
+    appendAudit_(
+      ss,
+      'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ',
+      'auth',
+      PRIMARY_SUPER_ADMIN_EMAIL,
+      PRIMARY_SUPER_ADMIN_EMAIL,
+      'รหัสเปิดใช้งานไม่ถูกต้อง (ครั้งที่ ' + rec.failedAttempts + '/' + AUTH_SECURITY.MAX_ACTIVATION_FAILS_LOCK + ')',
+      'anonymous',
+      null,
+      null
+    );
+    return jsonResponse_({
+      ok: false,
+      status: 401,
+      error: 'รหัสเปิดใช้งานไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง',
+    });
+  }
+
+  const newPassword = String((payload && payload.newPassword) || '');
+  const confirmPassword = String((payload && payload.confirmPassword) || '');
+  validateNewPasswordStrength_(newPassword);
+  if (newPassword !== confirmPassword) {
+    throw createAuthError_('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน', 400);
+  }
+
+  const found = findUserRecord_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+  if (!found) {
+    throw createAuthError_('ไม่พบบัญชี Super Admin หลักในฐานข้อมูล', 500);
+  }
+
+  const now = new Date(nowMs).toISOString();
+  const passwordHash = hashPassword_(newPassword);
+  found.sheet.getRange(found.rowNum, 3, 1, 6).setValues([[ROLES.SUPER_ADMIN, USER_STATUS.ACTIVE, passwordHash, false, 0, '']]);
+  found.sheet.getRange(found.rowNum, 11, 1, 3).setValues([[now, escapeForSheetCell_(PRIMARY_SUPER_ADMIN_EMAIL), now]]);
+
+  // Permanently close First-Time Setup & destroy the one-time activation code immediately
+  if (typeof props.deleteProperty === 'function') {
+    props.deleteProperty(FIRST_TIME_ACTIVATION_PROP);
+  }
+  if (typeof props.setProperty === 'function') {
+    props.setProperty(FIRST_TIME_COMPLETED_PROP, 'true');
+  }
+
+  revokeAllUserSessions_(ss, PRIMARY_SUPER_ADMIN_EMAIL, 'first_time_setup_completed');
+  const session = createSession_(ss, PRIMARY_SUPER_ADMIN_EMAIL, ROLES.SUPER_ADMIN);
+  const refreshedUser = Object.assign({}, found.user, {
+    role: ROLES.SUPER_ADMIN,
+    status: USER_STATUS.ACTIVE,
+    mustChangePassword: false,
+  });
+  const authInfo = buildAuthInfo_(refreshedUser, session.expiresAt);
+
+  appendAudit_(
+    ss,
+    'ตั้งรหัสผ่านครั้งแรกสำเร็จ',
+    'auth',
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    'Super Admin หลักตั้งรหัสผ่านครั้งแรกสำเร็จ ปิดหน้าตั้งค่าครั้งแรกถาวรและยกเลิกรหัสเปิดใช้งานทันที',
+    PRIMARY_SUPER_ADMIN_EMAIL,
+    null,
+    { username: PRIMARY_SUPER_ADMIN_EMAIL, role: ROLES.SUPER_ADMIN, firstTimeSetupClosed: true }
+  );
+
+  const data = readDataForRole_(ss, ROLES.SUPER_ADMIN);
+  return jsonResponse_({
+    ok: true,
+    sessionToken: session.rawToken,
+    auth: authInfo,
+    data: data,
+    setupStatus: getFirstTimeSetupStatus_(ss),
+    message: 'ตั้งรหัสผ่านครั้งแรกสำเร็จ ระบบปิดหน้าตั้งค่าครั้งแรกถาวรและเข้าสู่ระบบเรียบร้อยแล้ว',
+  });
+}
+
+function createSession_(ss, username, role) {
+  const sheet = ss.getSheetByName(SHEET_NAMES.SESSIONS);
+  const nowMs = Date.now();
+  const createdAt = new Date(nowMs).toISOString();
+  const expiresAt = new Date(nowMs + AUTH_SECURITY.SESSION_TTL_HOURS * 3600000).toISOString();
+  const sessionId = generateId_('sess');
+  const rawToken = generateRandomHex_(32); // 256-bit random token
+  const tokenHash = sha256Hex_(rawToken);
+
+  sheet.appendRow([
+    sessionId,
+    tokenHash,
+    escapeForSheetCell_(username),
+    role,
+    createdAt,
+    expiresAt,
+    createdAt,
+    false,
+    '',
+    '',
+  ]);
+
+  return {
+    sessionId: sessionId,
+    rawToken: rawToken,
+    expiresAt: expiresAt,
+  };
+}
+
+function verifySessionToken_(ss, rawToken) {
+  const token = String(rawToken || '').trim();
+  if (!token || token.length < 32 || token.length > 256) {
+    throw createAuthError_('กรุณาเข้าสู่ระบบก่อนดำเนินการ', 401);
+  }
+
+  const tokenHash = sha256Hex_(token);
+  const sheet = ss.getSheetByName(SHEET_NAMES.SESSIONS);
+  if (!sheet) {
+    throw createAuthError_('ไม่พบข้อมูลเซสชัน กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  const rows = sheetToObjects_(sheet);
+  let matchedRow = null;
+  let matchedRowNum = -1;
+
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (constantTimeEqual_(String(rows[i].token_hash || ''), tokenHash)) {
+      matchedRow = rows[i];
+      matchedRowNum = i + 2;
+      break;
+    }
+  }
+
+  if (!matchedRow) {
+    throw createAuthError_('เซสชันไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  if (toBool_(matchedRow.revoked, false)) {
+    throw createAuthError_('เซสชันถูกยกเลิกแล้ว กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  const nowMs = Date.now();
+  const expiresMs = Date.parse(String(matchedRow.expires_at || ''));
+  if (isNaN(expiresMs) || expiresMs <= nowMs) {
+    sheet.getRange(matchedRowNum, 8, 1, 3).setValues([[true, new Date(nowMs).toISOString(), 'expired']]);
+    throw createAuthError_('เซสชันหมดอายุแล้ว กรุณาเข้าสู่ระบบใหม่', 401);
+  }
+
+  // Live check against Users table so suspension/revocation/role change takes effect immediately
+  const username = normalizeEmail_(matchedRow.username);
+  const found = findUserRecord_(ss, username);
+  if (!found || found.user.status !== USER_STATUS.ACTIVE) {
+    sheet.getRange(matchedRowNum, 8, 1, 3).setValues([[true, new Date(nowMs).toISOString(), 'account_inactive']]);
+    throw createAuthError_('บัญชีผู้ใช้งานถูกระงับหรือเพิกถอนสิทธิ์แล้ว', 401);
+  }
+
+  // Update last_seen_at
+  sheet.getRange(matchedRowNum, 7).setValue(new Date(nowMs).toISOString());
+
+  return {
+    sessionId: String(matchedRow.session_id || ''),
+    expiresAt: String(matchedRow.expires_at || ''),
+    user: found.user,
+  };
+}
+
+function revokeSessionById_(ss, sessionId, reason) {
+  const sheet = ss.getSheetByName(SHEET_NAMES.SESSIONS);
+  if (!sheet || !sessionId) return;
+  const rows = sheetToObjects_(sheet);
+  const now = nowIso_();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i].session_id || '') === String(sessionId) && !toBool_(rows[i].revoked, false)) {
+      sheet.getRange(i + 2, 8, 1, 3).setValues([[true, now, escapeForSheetCell_(reason || 'revoked')]]);
+      return;
+    }
+  }
+}
+
+function revokeAllUserSessions_(ss, username, reason) {
+  const target = normalizeEmail_(username);
+  const sheet = ss.getSheetByName(SHEET_NAMES.SESSIONS);
+  if (!sheet || !target) return 0;
+  const rows = sheetToObjects_(sheet);
+  const now = nowIso_();
+  let count = 0;
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i].username) === target && !toBool_(rows[i].revoked, false)) {
+      sheet.getRange(i + 2, 8, 1, 3).setValues([[true, now, escapeForSheetCell_(reason || 'revoked')]]);
+      count += 1;
+    }
+  }
+  return count;
 }
 
 /* ============================================================================
- * Admin Management Handlers (Super Admin Only + Agency Sovereignty)
+ * User Management Handlers (Super Admin Only + Agency Primary Protection)
  * ========================================================================== */
 
-function handleGrantAdmin_(ss, rawEmail, rawRole, actorEmail) {
-  const email = normalizeEmail_(rawEmail);
-  if (!isValidEmail_(email)) {
-    throw new Error('กรุณาระบุรูปแบบอีเมล Gmail / Google ที่ถูกต้อง');
+function handleCreateUser_(ss, payload, actorEmail) {
+  const username = normalizeEmail_(payload.username);
+  if (!isValidEmail_(username)) {
+    throw new Error('กรุณาระบุอีเมล (Username) ที่ถูกต้อง');
   }
-  if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
-    throw createAuthError_('บัญชีนี้เป็น Super Admin หลักของหน่วยงานอยู่แล้ว (ถาวร)', 400);
+  if (username === PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw createAuthError_('บัญชีหลักของหน่วยงานมีอยู่ในระบบแล้ว', 400);
   }
 
-  const requestedRole = String(rawRole || ROLES.ADMIN).trim();
-  const targetRole = requestedRole === ROLES.SUPER_ADMIN ? ROLES.SUPER_ADMIN : ROLES.ADMIN;
-  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
+  const existing = findUserRecord_(ss, username);
+  if (existing) {
+    throw new Error('มีบัญชีผู้ใช้งาน ' + username + ' อยู่ในระบบแล้ว');
+  }
 
-  if (targetRole === ROLES.SUPER_ADMIN && !isActorPrimary) {
+  const requestedRole = String(payload.role || ROLES.ADMIN).trim();
+  if (requestedRole === ROLES.SUPER_ADMIN) {
     throw createAuthError_(
-      'เฉพาะบัญชีหลักของหน่วยงาน (' + PRIMARY_SUPER_ADMIN_EMAIL + ') เท่านั้นที่สามารถแต่งตั้ง Super Admin ได้',
+      'ระบบกำหนดให้มี Super Admin หลักเพียงบัญชีเดียวคือ ' + PRIMARY_SUPER_ADMIN_EMAIL + ' บัญชีที่สร้างเพิ่มจะได้รับสิทธิ์ Admin เท่านั้น',
       403
     );
   }
+  const targetRole = ROLES.ADMIN;
 
-  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
-  const rows = sheetToObjects_(sheet);
+  const displayName = sanitizePlainText_(payload.displayName || username, MAX_LENGTHS.displayName);
+  const tempPassword = generateStrongTempPassword_(16);
+  const passwordHash = hashPassword_(tempPassword);
   const now = nowIso_();
 
-  for (let i = 0; i < rows.length; i++) {
-    if (normalizeEmail_(rows[i].email) === email) {
-      const before = serializeAdminRow_(rows[i]);
-      if (before.role === ROLES.SUPER_ADMIN && !isActorPrimary) {
-        throw createAuthError_(
-          'ไม่สามารถแก้ไขสิทธิ์ของ Super Admin อื่นได้ (สงวนสิทธิ์เฉพาะบัญชีหลักของหน่วยงาน)',
-          403
-        );
-      }
-      if (before.status === ADMIN_STATUS.ACTIVE && before.role === targetRole) {
-        throw new Error('อีเมล ' + email + ' มีสิทธิ์นี้อยู่แล้ว (Active)');
-      }
-      const rowNum = i + 2;
-      sheet.getRange(rowNum, 2, 1, 7).setValues([
-        [targetRole, ADMIN_STATUS.ACTIVE, now, escapeForSheetCell_(actorEmail), '', '', now],
-      ]);
-      const after = {
-        email: email,
-        role: targetRole,
-        status: ADMIN_STATUS.ACTIVE,
-        grantedAt: now,
-        grantedBy: actorEmail,
-        revokedAt: '',
-        revokedBy: '',
-        updatedAt: now,
-      };
-      appendAudit_(
-        ss,
-        targetRole === ROLES.SUPER_ADMIN ? 'กำหนดสิทธิ์ Super Admin' : 'เพิ่มสิทธิ์ผู้ดูแลระบบ',
-        'admin',
-        email,
-        email,
-        targetRole === ROLES.SUPER_ADMIN ? 'ปรับ/คืนสิทธิ์ Super Admin (Active)' : 'คืนสิทธิ์ Admin (Active)',
-        actorEmail,
-        before,
-        after
-      );
-      return (
-        'อนุมัติสิทธิ์ ' +
-        (targetRole === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Admin') +
-        ' ให้ ' +
-        email +
-        ' เรียบร้อยแล้ว'
-      );
-    }
-  }
-
+  const sheet = ss.getSheetByName(SHEET_NAMES.USERS);
   sheet.appendRow([
-    escapeForSheetCell_(email),
+    escapeForSheetCell_(username),
+    escapeForSheetCell_(displayName),
     targetRole,
-    ADMIN_STATUS.ACTIVE,
+    USER_STATUS.ACTIVE,
+    passwordHash,
+    true, // บังคับเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก
+    0,
+    '',
+    now,
+    escapeForSheetCell_(actorEmail),
     now,
     escapeForSheetCell_(actorEmail),
     '',
-    '',
-    now,
   ]);
 
-  const afterNew = {
-    email: email,
+  const afterSnapshot = {
+    username: username,
+    displayName: displayName,
     role: targetRole,
-    status: ADMIN_STATUS.ACTIVE,
-    grantedAt: now,
-    grantedBy: actorEmail,
-    revokedAt: '',
-    revokedBy: '',
-    updatedAt: now,
+    status: USER_STATUS.ACTIVE,
+    mustChangePassword: true,
   };
 
   appendAudit_(
     ss,
-    targetRole === ROLES.SUPER_ADMIN ? 'กำหนดสิทธิ์ Super Admin' : 'เพิ่มสิทธิ์ผู้ดูแลระบบ',
-    'admin',
-    email,
-    email,
-    targetRole === ROLES.SUPER_ADMIN ? 'แต่งตั้ง Super Admin ให้บัญชี Google' : 'กำหนดสิทธิ์ Admin ให้บัญชี Google',
+    'สร้างบัญชีผู้ดูแลระบบ',
+    'user',
+    username,
+    username,
+    'สร้างบัญชีสิทธิ์ Admin พร้อมรหัสผ่านชั่วคราว',
     actorEmail,
     null,
-    afterNew
+    afterSnapshot
   );
-  return (
-    'เพิ่มสิทธิ์ ' +
-    (targetRole === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Admin') +
-    ' ให้ ' +
-    email +
-    ' เรียบร้อยแล้ว'
-  );
+
+  return {
+    username: username,
+    temporaryPassword: tempPassword,
+    message: 'สร้างบัญชี Admin (' + username + ') เรียบร้อยแล้ว กรุณาส่งมอบรหัสผ่านชั่วคราวอย่างปลอดภัย',
+  };
 }
 
-function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
-  const email = normalizeEmail_(rawEmail);
-  if (!isValidEmail_(email)) {
-    throw new Error('กรุณาระบุอีเมลที่ต้องการเพิกถอนสิทธิ์');
+function handleUpdateUserRole_(ss, rawUsername, rawRole, actorEmail) {
+  const username = normalizeEmail_(rawUsername);
+  if (!isValidEmail_(username)) throw new Error('กรุณาระบุชื่อผู้ใช้งานที่ถูกต้อง');
+  if (username === PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw createAuthError_('ไม่อนุญาตให้เปลี่ยนแปลงสิทธิ์บัญชี Super Admin หลักของหน่วยงาน', 403);
   }
-  if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
+
+  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
+  if (!isActorPrimary) {
     throw createAuthError_(
-      'ไม่อนุญาตให้ลบหรือเพิกถอนสิทธิ์บัญชีหลักของหน่วยงาน (' + PRIMARY_SUPER_ADMIN_EMAIL + ')',
+      'เฉพาะบัญชี Super Admin หลัก (' + PRIMARY_SUPER_ADMIN_EMAIL + ') เท่านั้นที่สามารถปรับระดับสิทธิ์ได้',
       403
     );
   }
 
-  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
-  const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
-  const rows = sheetToObjects_(sheet);
-  const now = nowIso_();
-
-  for (let i = 0; i < rows.length; i++) {
-    if (normalizeEmail_(rows[i].email) === email) {
-      const before = serializeAdminRow_(rows[i]);
-      if (before.role === ROLES.SUPER_ADMIN && !isActorPrimary) {
-        throw createAuthError_(
-          'ไม่สามารถเพิกถอนสิทธิ์ Super Admin อื่นได้ (สงวนสิทธิ์เฉพาะบัญชีหลักของหน่วยงาน)',
-          403
-        );
-      }
-      if (before.status === ADMIN_STATUS.REVOKED) {
-        throw new Error('บัญชี ' + email + ' ถูกเพิกถอนสิทธิ์ไปแล้ว');
-      }
-      const rowNum = i + 2;
-      sheet.getRange(rowNum, 3).setValue(ADMIN_STATUS.REVOKED);
-      sheet.getRange(rowNum, 6, 1, 3).setValues([[now, escapeForSheetCell_(actorEmail), now]]);
-
-      const after = {
-        email: email,
-        role: before.role,
-        status: ADMIN_STATUS.REVOKED,
-        grantedAt: before.grantedAt,
-        grantedBy: before.grantedBy,
-        revokedAt: now,
-        revokedBy: actorEmail,
-        updatedAt: now,
-      };
-      appendAudit_(
-        ss,
-        'เพิกถอนสิทธิ์ผู้ดูแลระบบ',
-        'admin',
-        email,
-        email,
-        'เปลี่ยนสถานะเป็น Revoked มีผลทันที',
-        actorEmail,
-        before,
-        after
-      );
-      return 'เพิกถอนสิทธิ์ของ ' + email + ' เรียบร้อยแล้ว (มีผลทันที)';
-    }
+  const requestedRole = String(rawRole || '').trim();
+  if (requestedRole === ROLES.SUPER_ADMIN) {
+    throw createAuthError_(
+      'ระบบกำหนดให้มี Super Admin หลักเพียงบัญชีเดียวคือ ' + PRIMARY_SUPER_ADMIN_EMAIL + ' ไม่สามารถแต่งตั้ง Super Admin เพิ่มได้',
+      403
+    );
   }
 
-  throw new Error('ไม่พบรายชื่อผู้ดูแลระบบ: ' + email);
+  const nextRole = ROLES.ADMIN;
+  const found = findUserRecord_(ss, username);
+  if (!found) throw new Error('ไม่พบบัญชีผู้ใช้งาน: ' + username);
+
+  const before = stripSensitiveUserFields_(found.user);
+  if (before.role === nextRole) {
+    throw new Error('บัญชี ' + username + ' มีระดับสิทธิ์ Admin อยู่แล้ว');
+  }
+
+  const now = nowIso_();
+  found.sheet.getRange(found.rowNum, 3).setValue(nextRole);
+  found.sheet.getRange(found.rowNum, 11, 1, 2).setValues([[now, escapeForSheetCell_(actorEmail)]]);
+  revokeAllUserSessions_(ss, username, 'role_changed');
+
+  const after = Object.assign({}, before, { role: nextRole, updatedAt: now, updatedBy: actorEmail });
+  appendAudit_(
+    ss,
+    'เปลี่ยนระดับสิทธิ์ผู้ดูแล',
+    'user',
+    username,
+    username,
+    'ปรับสิทธิ์เป็น Admin และยกเลิกเซสชันเดิม',
+    actorEmail,
+    before,
+    after
+  );
+
+  return 'ปรับสิทธิ์ของ ' + username + ' เป็น Admin เรียบร้อยแล้ว';
+}
+
+function handleSetUserStatus_(ss, rawUsername, nextStatus, actorEmail) {
+  const username = normalizeEmail_(rawUsername);
+  if (!isValidEmail_(username)) throw new Error('กรุณาระบุชื่อผู้ใช้งานที่ถูกต้อง');
+  if (username === PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw createAuthError_(
+      'ไม่อนุญาตให้ลบ ระงับ หรือเพิกถอนสิทธิ์บัญชีหลักของหน่วยงาน (' + PRIMARY_SUPER_ADMIN_EMAIL + ')',
+      403
+    );
+  }
+
+  const found = findUserRecord_(ss, username);
+  if (!found) throw new Error('ไม่พบบัญชีผู้ใช้งาน: ' + username);
+
+  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
+  if (found.user.role === ROLES.SUPER_ADMIN && !isActorPrimary) {
+    throw createAuthError_(
+      'ไม่สามารถระงับหรือเพิกถอนสิทธิ์ Super Admin อื่นได้ (สงวนสิทธิ์เฉพาะบัญชีหลักของหน่วยงาน)',
+      403
+    );
+  }
+
+  if (found.user.status === nextStatus) {
+    throw new Error('บัญชี ' + username + ' อยู่ในสถานะ ' + nextStatus + ' อยู่แล้ว');
+  }
+
+  const before = stripSensitiveUserFields_(found.user);
+  const now = nowIso_();
+  found.sheet.getRange(found.rowNum, 4).setValue(nextStatus);
+  if (nextStatus === USER_STATUS.ACTIVE) {
+    found.sheet.getRange(found.rowNum, 7, 1, 2).setValues([[0, '']]);
+  }
+  found.sheet.getRange(found.rowNum, 11, 1, 2).setValues([[now, escapeForSheetCell_(actorEmail)]]);
+
+  if (nextStatus !== USER_STATUS.ACTIVE) {
+    revokeAllUserSessions_(ss, username, 'status_' + nextStatus.toLowerCase());
+  }
+
+  const after = Object.assign({}, before, { status: nextStatus, updatedAt: now, updatedBy: actorEmail });
+  const actionLabel =
+    nextStatus === USER_STATUS.SUSPENDED
+      ? 'ระงับบัญชีผู้ใช้งาน'
+      : nextStatus === USER_STATUS.REVOKED
+        ? 'เพิกถอนสิทธิ์ผู้ใช้งาน'
+        : 'เปิดใช้งานบัญชีผู้ดูแล';
+
+  appendAudit_(
+    ss,
+    actionLabel,
+    'user',
+    username,
+    username,
+    'เปลี่ยนสถานะเป็น ' + nextStatus + (nextStatus !== USER_STATUS.ACTIVE ? ' และยกเลิกเซสชันทันที' : ''),
+    actorEmail,
+    before,
+    after
+  );
+
+  return actionLabel + ' (' + username + ') เรียบร้อยแล้ว';
+}
+
+function handleResetUserPassword_(ss, rawUsername, actorEmail) {
+  const username = normalizeEmail_(rawUsername);
+  if (!isValidEmail_(username)) throw new Error('กรุณาระบุชื่อผู้ใช้งานที่ถูกต้อง');
+  if (username === PRIMARY_SUPER_ADMIN_EMAIL && normalizeEmail_(actorEmail) !== PRIMARY_SUPER_ADMIN_EMAIL) {
+    throw createAuthError_('ไม่อนุญาตให้รีเซ็ตรหัสผ่านบัญชีหลักของหน่วยงาน', 403);
+  }
+
+  const found = findUserRecord_(ss, username);
+  if (!found) throw new Error('ไม่พบบัญชีผู้ใช้งาน: ' + username);
+
+  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
+  if (found.user.role === ROLES.SUPER_ADMIN && !isActorPrimary && username !== normalizeEmail_(actorEmail)) {
+    throw createAuthError_('ไม่สามารถรีเซ็ตรหัสผ่านของ Super Admin อื่นได้', 403);
+  }
+
+  const tempPassword = generateStrongTempPassword_(16);
+  const newHash = hashPassword_(tempPassword);
+  const now = nowIso_();
+
+  found.sheet.getRange(found.rowNum, 5, 1, 4).setValues([[newHash, true, 0, '']]);
+  found.sheet.getRange(found.rowNum, 11, 1, 2).setValues([[now, escapeForSheetCell_(actorEmail)]]);
+  revokeAllUserSessions_(ss, username, 'admin_password_reset');
+
+  appendAudit_(
+    ss,
+    'รีเซ็ตรหัสผ่านผู้ใช้งาน',
+    'user',
+    username,
+    username,
+    'สร้างรหัสผ่านชั่วคราวใหม่ (บังคับเปลี่ยนเมื่อเข้าสู่ระบบ) และยกเลิกเซสชันเดิมทั้งหมด',
+    actorEmail,
+    { mustChangePassword: found.user.mustChangePassword },
+    { mustChangePassword: true }
+  );
+
+  return {
+    username: username,
+    temporaryPassword: tempPassword,
+    message: 'รีเซ็ตรหัสผ่านของ ' + username + ' เรียบร้อยแล้ว',
+  };
+}
+
+function stripSensitiveUserFields_(u) {
+  return {
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    status: u.status,
+    mustChangePassword: u.mustChangePassword,
+    isPrimary: u.isPrimary,
+  };
+}
+
+/* ============================================================================
+ * Pure-JS FIPS 180-4 SHA-256, RFC 2104 HMAC-SHA256 & RFC 2898 PBKDF2-HMAC-SHA256
+ * (Fast native V8 execution: 100,000 iterations without Java-bridge overhead)
+ * ========================================================================== */
+
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+function utf8Bytes_(str) {
+  const out = [];
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c < 0x80) {
+      out.push(c);
+    } else if (c < 0x800) {
+      out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      const c2 = s.charCodeAt(++i);
+      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));
+      out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    } else {
+      out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+    }
+  }
+  return out;
+}
+
+function sha256Bytes_(msgBytes) {
+  const len = msgBytes.length;
+  const bitLenHi = Math.floor((len * 8) / 0x100000000);
+  const bitLenLo = (len * 8) >>> 0;
+  const paddedLen = ((len + 9 + 63) & ~63);
+  const buf = new Uint8Array(paddedLen);
+  for (let i = 0; i < len; i++) buf[i] = msgBytes[i];
+  buf[len] = 0x80;
+  buf[paddedLen - 8] = (bitLenHi >>> 24) & 0xff;
+  buf[paddedLen - 7] = (bitLenHi >>> 16) & 0xff;
+  buf[paddedLen - 6] = (bitLenHi >>> 8) & 0xff;
+  buf[paddedLen - 5] = bitLenHi & 0xff;
+  buf[paddedLen - 4] = (bitLenLo >>> 24) & 0xff;
+  buf[paddedLen - 3] = (bitLenLo >>> 16) & 0xff;
+  buf[paddedLen - 2] = (bitLenLo >>> 8) & 0xff;
+  buf[paddedLen - 1] = bitLenLo & 0xff;
+
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+  const w = new Int32Array(64);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i++) {
+      const j = offset + i * 4;
+      w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) | 0;
+    }
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const y = w[i - 2];
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) | 0;
+    }
+
+    h0 = (h0 + a) | 0;
+    h1 = (h1 + b) | 0;
+    h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0;
+    h5 = (h5 + f) | 0;
+    h6 = (h6 + g) | 0;
+    h7 = (h7 + h) | 0;
+  }
+
+  const out = new Uint8Array(32);
+  const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
+  for (let i = 0; i < 8; i++) {
+    out[i * 4] = (hs[i] >>> 24) & 0xff;
+    out[i * 4 + 1] = (hs[i] >>> 16) & 0xff;
+    out[i * 4 + 2] = (hs[i] >>> 8) & 0xff;
+    out[i * 4 + 3] = hs[i] & 0xff;
+  }
+  return out;
+}
+
+function sha256Hex_(str) {
+  return bytesToHex_(sha256Bytes_(utf8Bytes_(str)));
+}
+
+function makeHmacKeyPads_(keyBytes) {
+  let k = keyBytes;
+  if (k.length > 64) k = sha256Bytes_(k);
+  const ipad = new Uint8Array(64);
+  const opad = new Uint8Array(64);
+  for (let i = 0; i < 64; i++) {
+    const b = i < k.length ? k[i] : 0;
+    ipad[i] = b ^ 0x36;
+    opad[i] = b ^ 0x5c;
+  }
+  return { ipad: ipad, opad: opad };
+}
+
+function hmacSha256WithPads_(pads, msgBytes) {
+  const inner = new Uint8Array(64 + msgBytes.length);
+  inner.set(pads.ipad, 0);
+  inner.set(msgBytes, 64);
+  const innerHash = sha256Bytes_(inner);
+
+  const outer = new Uint8Array(96);
+  outer.set(pads.opad, 0);
+  outer.set(innerHash, 64);
+  return sha256Bytes_(outer);
+}
+
+function pbkdf2Sha256_(passwordStr, saltBytes, iterations, keyLen) {
+  const pwdBytes = utf8Bytes_(passwordStr);
+  const pads = makeHmacKeyPads_(pwdBytes);
+  const blockCount = Math.ceil(keyLen / 32);
+  const dk = new Uint8Array(blockCount * 32);
+
+  for (let blockIdx = 1; blockIdx <= blockCount; blockIdx++) {
+    const seed = new Uint8Array(saltBytes.length + 4);
+    seed.set(saltBytes, 0);
+    seed[saltBytes.length] = (blockIdx >>> 24) & 0xff;
+    seed[saltBytes.length + 1] = (blockIdx >>> 16) & 0xff;
+    seed[saltBytes.length + 2] = (blockIdx >>> 8) & 0xff;
+    seed[saltBytes.length + 3] = blockIdx & 0xff;
+
+    let u = hmacSha256WithPads_(pads, seed);
+    const t = new Uint8Array(u);
+
+    for (let iter = 1; iter < iterations; iter++) {
+      u = hmacSha256WithPads_(pads, u);
+      for (let j = 0; j < 32; j++) {
+        t[j] ^= u[j];
+      }
+    }
+    dk.set(t, (blockIdx - 1) * 32);
+  }
+  return dk.slice(0, keyLen);
+}
+
+function bytesToHex_(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const h = (bytes[i] & 0xff).toString(16);
+    out += h.length === 1 ? '0' + h : h;
+  }
+  return out;
+}
+
+function hexToBytes_(hex) {
+  const clean = String(hex || '').trim();
+  if (clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) return null;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function generateRandomBytes_(count) {
+  const out = new Uint8Array(count);
+  let filled = 0;
+  let counter = 0;
+  while (filled < count) {
+    const entropy =
+      Utilities.getUuid() +
+      ':' +
+      Utilities.getUuid() +
+      ':' +
+      Date.now() +
+      ':' +
+      Math.random() +
+      ':' +
+      (++counter);
+    const digest = sha256Bytes_(utf8Bytes_(entropy));
+    for (let i = 0; i < digest.length && filled < count; i++) {
+      out[filled++] = digest[i];
+    }
+  }
+  return out;
+}
+
+function generateRandomHex_(byteCount) {
+  return bytesToHex_(generateRandomBytes_(byteCount));
+}
+
+function generateStrongTempPassword_(length) {
+  const len = Math.max(14, length || 16);
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*?-_';
+  const all = upper + lower + digits + symbols;
+  const rand = generateRandomBytes_(len + 16);
+
+  const chars = [
+    upper[rand[0] % upper.length],
+    lower[rand[1] % lower.length],
+    digits[rand[2] % digits.length],
+    symbols[rand[3] % symbols.length],
+  ];
+  for (let i = 4; i < len; i++) {
+    chars.push(all[rand[i] % all.length]);
+  }
+  // Fisher-Yates shuffle using remaining entropy bytes
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = rand[(i + len) % rand.length] % (i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join('');
+}
+
+function generateActivationCode_() {
+  // 20 chars from unambiguous 32-char alphabet = 100 bits of entropy, formatted XXXX-XXXX-XXXX-XXXX-XXXX
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand = generateRandomBytes_(20);
+  const parts = [];
+  for (let g = 0; g < 5; g++) {
+    let chunk = '';
+    for (let j = 0; j < 4; j++) {
+      chunk += alphabet[rand[g * 4 + j] % alphabet.length];
+    }
+    parts.push(chunk);
+  }
+  return parts.join('-');
+}
+
+function normalizeActivationCode_(raw) {
+  return String(raw || '')
+    .replace(/[\s-]+/g, '')
+    .toUpperCase()
+    .trim();
+}
+
+function hashPassword_(plainPassword) {
+  const salt = generateRandomBytes_(AUTH_SECURITY.SALT_BYTES);
+  const dk = pbkdf2Sha256_(
+    plainPassword,
+    salt,
+    AUTH_SECURITY.PBKDF2_ITERATIONS,
+    AUTH_SECURITY.KEY_BYTES
+  );
+  return (
+    'pbkdf2_sha256$' +
+    AUTH_SECURITY.PBKDF2_ITERATIONS +
+    '$' +
+    bytesToHex_(salt) +
+    '$' +
+    bytesToHex_(dk)
+  );
+}
+
+function verifyPassword_(plainPassword, storedHash) {
+  const parts = String(storedHash || '').split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
+  const iterations = Number(parts[1]);
+  if (!iterations || iterations < 1000 || iterations > 500000) return false;
+  const saltBytes = hexToBytes_(parts[2]);
+  const expectedHex = parts[3].toLowerCase();
+  if (!saltBytes || !/^[0-9a-f]{64}$/.test(expectedHex)) return false;
+
+  const dk = pbkdf2Sha256_(plainPassword, saltBytes, iterations, 32);
+  return constantTimeEqual_(bytesToHex_(dk), expectedHex);
+}
+
+function constantTimeEqual_(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function validateNewPasswordStrength_(password) {
+  const p = String(password || '');
+  if (p.length < AUTH_SECURITY.MIN_PASSWORD_LENGTH || p.length > AUTH_SECURITY.MAX_PASSWORD_LENGTH) {
+    throw createAuthError_(
+      'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย ' + AUTH_SECURITY.MIN_PASSWORD_LENGTH + ' ตัวอักษร (ไม่เกิน 128 ตัวอักษร)',
+      400
+    );
+  }
+  if (!/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9\s]/.test(p)) {
+    throw createAuthError_(
+      'รหัสผ่านใหม่ต้องประกอบด้วยตัวอักษรพิมพ์ใหญ่ (A-Z), พิมพ์เล็ก (a-z), ตัวเลข (0-9) และอักขระพิเศษ (เช่น !@#$%^&*) อย่างน้อยอย่างละ 1 ตัว',
+      400
+    );
+  }
 }
 
 /* ============================================================================
  * Security & Validation Helpers
  * ========================================================================== */
 
-function checkRateLimit_(clientToken) {
+function checkRateLimit_(clientToken, isLoginAction) {
   const cache = CacheService.getScriptCache();
   const minuteBucket = Math.floor(Date.now() / 60000);
   const clientKey = 'rl_c_' + clientToken + '_' + minuteBucket;
@@ -820,13 +1926,16 @@ function checkRateLimit_(clientToken) {
 
   const clientCount = Number(cache.get(clientKey) || '0');
   const globalCount = Number(cache.get(globalKey) || '0');
+  const maxForClient = isLoginAction
+    ? AUTH_SECURITY.MAX_LOGIN_ATTEMPTS_PER_CLIENT_PER_MIN
+    : RATE_LIMIT.MAX_PER_CLIENT_PER_MIN;
 
-  if (clientCount >= RATE_LIMIT.MAX_PER_CLIENT_PER_MIN || globalCount >= RATE_LIMIT.MAX_GLOBAL_PER_MIN) {
+  if (clientCount >= maxForClient || globalCount >= RATE_LIMIT.MAX_GLOBAL_PER_MIN) {
     return false;
   }
 
-  cache.put(clientKey, String(clientCount + 1), RATE_LIMIT.WINDOW_SECONDS + 5);
-  cache.put(globalKey, String(globalCount + 1), RATE_LIMIT.WINDOW_SECONDS + 5);
+  cache.put(clientKey, String(clientCount + 1), RATE_LIMIT.WINDOW_SECONDS + 15);
+  cache.put(globalKey, String(globalCount + 1), RATE_LIMIT.WINDOW_SECONDS + 15);
   return true;
 }
 
@@ -841,25 +1950,13 @@ function isValidEmail_(email) {
   return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(String(email || ''));
 }
 
-function sanitizePictureUrl_(value) {
-  const url = String(value || '').trim();
-  if (/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i.test(url) && !/[\s<>'"`\\]/.test(url)) {
-    return url.slice(0, 400);
-  }
-  return '';
-}
-
 function sanitizePlainText_(value, maxLen) {
-  if (value === null || value === undefined) return '';
-  let str = String(value)
+  const clean = String(value || '')
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
-
-  if (maxLen && str.length > maxLen) {
-    str = str.slice(0, maxLen);
-  }
-  return str;
+  return clean.slice(0, maxLen || 200);
 }
 
 function escapeForSheetCell_(value) {
@@ -871,7 +1968,11 @@ function escapeForSheetCell_(value) {
 }
 
 function unescapeFromSheetCell_(value) {
-  return String(value === null || value === undefined ? '' : value);
+  const str = String(value === null || value === undefined ? '' : value);
+  if (str.length >= 2 && str.charAt(0) === "'" && /^[=+\-@\t\r]/.test(str.charAt(1))) {
+    return str.slice(1);
+  }
+  return str;
 }
 
 function sanitizeId_(value) {
@@ -1045,10 +2146,11 @@ function handleCreateLink_(ss, item, actorEmail) {
   if (orgs.length === 0) throw new Error('กรุณาเลือกหน่วยงานอย่างน้อย 1 หน่วยงาน');
 
   const description = sanitizePlainText_(item.description || '', MAX_LENGTHS.description);
-  const ownerOrg = sanitizePlainText_(item.ownerOrg || '', MAX_LENGTHS.ownerOrg) || 'หน่วยงานราชการ';
-  const orgLevel = sanitizePlainText_(item.orgLevel || '', MAX_LENGTHS.orgLevel) || 'สำนัก/กอง/ศูนย์';
+  const ownerOrg = sanitizePlainText_(item.ownerOrg || '', MAX_LENGTHS.ownerOrg);
+  if (!ownerOrg) throw new Error('กรุณาระบุหน่วยงานเจ้าของระบบ');
+  const orgLevel = sanitizePlainText_(item.orgLevel || 'สำนัก/กอง/ศูนย์', MAX_LENGTHS.orgLevel);
   const visible = item.visible !== false;
-  const sortOrder = Number(item.sortOrder) > 0 ? Math.floor(Number(item.sortOrder)) : existing.length + 1;
+  const sortOrder = Math.max(1, Math.floor(Number(item.sortOrder) || existing.length + 1));
 
   const id = generateId_('lnk');
   const now = nowIso_();
@@ -1098,48 +2200,52 @@ function handleUpdateLink_(ss, item, actorEmail) {
   const url = validateAndNormalizeUrl_(item.url);
   const urlKey = canonicalUrlKey_(url);
 
+  const sheet = ss.getSheetByName(SHEET_NAMES.LINKS);
+  const rows = sheetToObjects_(sheet);
+  let targetRowIdx = -1;
+
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i].id) === id) {
+      targetRowIdx = i;
+    } else if (!toBool_(rows[i].is_deleted, false) && canonicalUrlKey_(rows[i].url) === urlKey) {
+      throw new Error('URL นี้ซ้ำกับรายการอื่น (' + rows[i].name + ')');
+    }
+  }
+
+  if (targetRowIdx === -1) throw new Error('ไม่พบรายการลิงก์ในฐานข้อมูล');
+
   const topics = sanitizeStringArray_(item.topics, 15);
   const orgs = sanitizeStringArray_(item.orgs, 15);
   if (topics.length === 0) throw new Error('กรุณาเลือกหมวดภารกิจอย่างน้อย 1 หมวด');
   if (orgs.length === 0) throw new Error('กรุณาเลือกหน่วยงานอย่างน้อย 1 หน่วยงาน');
 
-  const sheet = ss.getSheetByName(SHEET_NAMES.LINKS);
-  const rows = sheetToObjects_(sheet);
-  let targetIdx = -1;
-
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].id === id) {
-      targetIdx = i;
-    } else if (!toBool_(rows[i].is_deleted, false) && canonicalUrlKey_(rows[i].url) === urlKey) {
-      throw new Error('URL ซ้ำกับรายการที่มีอยู่แล้ว (' + rows[i].name + ')');
-    }
-  }
-
-  if (targetIdx === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
-
-  const before = serializeLinkRow_(rows[targetIdx], targetIdx);
-  const targetRowIndex = targetIdx + 2;
   const description = sanitizePlainText_(item.description || '', MAX_LENGTHS.description);
-  const ownerOrg = sanitizePlainText_(item.ownerOrg || '', MAX_LENGTHS.ownerOrg) || 'หน่วยงานราชการ';
-  const orgLevel = sanitizePlainText_(item.orgLevel || '', MAX_LENGTHS.orgLevel) || 'สำนัก/กอง/ศูนย์';
+  const ownerOrg = sanitizePlainText_(item.ownerOrg || '', MAX_LENGTHS.ownerOrg);
+  if (!ownerOrg) throw new Error('กรุณาระบุหน่วยงานเจ้าของระบบ');
+  const orgLevel = sanitizePlainText_(item.orgLevel || 'สำนัก/กอง/ศูนย์', MAX_LENGTHS.orgLevel);
   const visible = item.visible !== false;
-  const sortOrder = Number(item.sortOrder) > 0 ? Math.floor(Number(item.sortOrder)) : before.sortOrder || 1;
+  const sortOrder = Math.max(1, Math.floor(Number(item.sortOrder) || Number(rows[targetRowIdx].sort_order) || 1));
+
+  const before = serializeLinkRow_(rows[targetRowIdx], targetRowIdx);
+  const rowNum = targetRowIdx + 2;
   const now = nowIso_();
 
-  sheet.getRange(targetRowIndex, 2, 1, 9).setValues([
-    [
-      escapeForSheetCell_(name),
-      escapeForSheetCell_(url),
-      escapeForSheetCell_(description),
-      JSON.stringify(topics),
-      JSON.stringify(orgs),
-      escapeForSheetCell_(ownerOrg),
-      escapeForSheetCell_(orgLevel),
-      visible,
-      sortOrder,
-    ],
-  ]);
-  sheet.getRange(targetRowIndex, 13).setValue(now);
+  sheet
+    .getRange(rowNum, 2, 1, 9)
+    .setValues([
+      [
+        escapeForSheetCell_(name),
+        escapeForSheetCell_(url),
+        escapeForSheetCell_(description),
+        JSON.stringify(topics),
+        JSON.stringify(orgs),
+        escapeForSheetCell_(ownerOrg),
+        escapeForSheetCell_(orgLevel),
+        visible,
+        sortOrder,
+      ],
+    ]);
+  sheet.getRange(rowNum, 13).setValue(now);
 
   const after = {
     id: id,
@@ -1164,7 +2270,7 @@ function handleToggleLinkVisibility_(ss, rawId, visible, actorEmail) {
   const sheet = ss.getSheetByName(SHEET_NAMES.LINKS);
   const rows = sheetToObjects_(sheet);
   const idx = rows.findIndex(function (r) {
-    return r.id === id;
+    return String(r.id) === id;
   });
   if (idx === -1) throw new Error('ไม่พบรายการลิงก์');
 
@@ -1184,37 +2290,35 @@ function handleToggleLinkVisibility_(ss, rawId, visible, actorEmail) {
     before.name,
     nextVisible ? 'เปลี่ยนสถานะเป็นแสดงผล' : 'เปลี่ยนสถานะเป็นซ่อนชั่วคราว',
     actorEmail,
-    { id: before.id, name: before.name, visible: before.visible },
-    { id: after.id, name: after.name, visible: after.visible }
+    before,
+    after
   );
-  return nextVisible ? 'เปิดการแสดงลิงก์แล้ว' : 'ปิดการแสดงลิงก์แล้ว';
+  return nextVisible ? 'เปิดการแสดงผลลิงก์แล้ว' : 'ซ่อนการแสดงผลลิงก์ชั่วคราวแล้ว';
 }
 
 function handleCreateGroup_(ss, sheetName, entityType, item, actorEmail) {
   const title = sanitizePlainText_(item.title, MAX_LENGTHS.title);
   if (!title) throw new Error('กรุณาระบุชื่อหมวดหมู่หรือหน่วยงาน');
-
   const subtitle = sanitizePlainText_(item.subtitle || '', MAX_LENGTHS.subtitle);
+
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
+  const dup = rows.find(function (r) {
+    return !toBool_(r.is_deleted, false) && String(r.title).trim().toLowerCase() === title.toLowerCase();
+  });
+  if (dup) throw new Error('มีชื่อรายการนี้อยู่ในระบบแล้ว');
 
-  for (let i = 0; i < rows.length; i++) {
-    if (!toBool_(rows[i].is_deleted, false) && String(rows[i].title).trim().toLowerCase() === title.toLowerCase()) {
-      throw new Error('มีชื่อนี้อยู่ในระบบแล้ว');
-    }
-  }
-
-  const id = generateId_(entityType === 'topic' ? 'topic' : 'org');
-  const now = nowIso_();
-  const icon = entityType === 'topic' ? 'topic-hospital' : 'org-external';
+  const id = generateId_(entityType);
   const sortOrder = rows.length + 1;
+  const now = nowIso_();
+  const defaultIcon = entityType === 'topic' ? 'topic-hospital' : 'org-external';
 
   sheet.appendRow([
     id,
     escapeForSheetCell_(title),
     escapeForSheetCell_(subtitle),
-    icon,
-    escapeForSheetCell_(title + ' ' + subtitle),
+    sanitizeId_(item.icon || defaultIcon),
+    escapeForSheetCell_(title),
     sortOrder,
     false,
     now,
@@ -1234,19 +2338,19 @@ function handleCreateGroup_(ss, sheetName, entityType, item, actorEmail) {
     null,
     after
   );
-  return entityType === 'topic' ? 'เพิ่มหมวดภารกิจเรียบร้อยแล้ว' : 'เพิ่มหน่วยงานเรียบร้อยแล้ว';
+  return entityType === 'topic' ? 'เพิ่มหมวดภารกิจเรียบร้อยแล้ว' : 'เพิ่มชื่อหน่วยงานเรียบร้อยแล้ว';
 }
 
 function handleUpdateGroup_(ss, sheetName, entityType, item, actorEmail) {
   const id = sanitizeId_(item.id);
   const title = sanitizePlainText_(item.title, MAX_LENGTHS.title);
-  if (!id || !title) throw new Error('กรุณาระบุข้อมูลให้ครบถ้วน');
-
+  if (!id || !title) throw new Error('ข้อมูลไม่ครบถ้วนสำหรับการแก้ไข');
   const subtitle = sanitizePlainText_(item.subtitle || '', MAX_LENGTHS.subtitle);
+
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
   const idx = rows.findIndex(function (r) {
-    return r.id === id;
+    return String(r.id) === id;
   });
   if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการแก้ไข');
 
@@ -1265,8 +2369,8 @@ function handleUpdateGroup_(ss, sheetName, entityType, item, actorEmail) {
     title,
     'ปรับปรุงชื่อหรือคำอธิบาย',
     actorEmail,
-    { id: before.id, title: before.title, subtitle: before.subtitle },
-    { id: after.id, title: after.title, subtitle: after.subtitle }
+    before,
+    after
   );
   return 'บันทึกการแก้ไขเรียบร้อยแล้ว';
 }
@@ -1276,7 +2380,7 @@ function handleSoftDeleteEntity_(ss, sheetName, entityType, rawId, actorEmail) {
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
   const idx = rows.findIndex(function (r) {
-    return r.id === id;
+    return String(r.id) === id;
   });
   if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการลบ');
 
@@ -1303,7 +2407,7 @@ function handleSoftDeleteEntity_(ss, sheetName, entityType, rawId, actorEmail) {
     before,
     after
   );
-  return 'ย้ายรายการลงถังขยะเรียบร้อยแล้ว';
+  return 'ย้ายรายการลงถังขยะแล้ว (สามารถกู้คืนได้)';
 }
 
 function handleRestoreEntity_(ss, sheetName, entityType, rawId, actorEmail) {
@@ -1311,23 +2415,25 @@ function handleRestoreEntity_(ss, sheetName, entityType, rawId, actorEmail) {
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
   const idx = rows.findIndex(function (r) {
-    return r.id === id;
+    return String(r.id) === id;
   });
-  if (idx === -1) throw new Error('ไม่พบรายการในถังขยะ');
+  if (idx === -1) throw new Error('ไม่พบรายการที่ต้องการกู้คืน');
 
   const isLink = entityType === 'link';
   if (isLink) {
-    const restoreKey = canonicalUrlKey_(rows[idx].url);
-    for (let i = 0; i < rows.length; i++) {
-      if (i !== idx && !toBool_(rows[i].is_deleted, false) && canonicalUrlKey_(rows[i].url) === restoreKey) {
-        throw new Error('ไม่สามารถกู้คืนได้ เนื่องจากมี URL นี้อยู่ในรายการปัจจุบันแล้ว');
-      }
+    const urlKey = canonicalUrlKey_(rows[idx].url);
+    const conflict = rows.find(function (r, i) {
+      return i !== idx && !toBool_(r.is_deleted, false) && canonicalUrlKey_(r.url) === urlKey;
+    });
+    if (conflict) {
+      throw new Error('ไม่สามารถกู้คืนได้ เนื่องจากมี URL นี้อยู่ในระบบแล้ว (' + conflict.name + ')');
     }
   }
 
   const before = isLink ? serializeLinkRow_(rows[idx], idx) : serializeGroupRow_(rows[idx], idx, entityType);
   const rowNum = idx + 2;
   const now = nowIso_();
+
   sheet.getRange(rowNum, isLink ? 11 : 7).setValue(false);
   sheet.getRange(rowNum, isLink ? 13 : 8).setValue(now);
   sheet.getRange(rowNum, isLink ? 14 : 9).setValue('');
@@ -1343,8 +2449,20 @@ function handleReorderEntities_(ss, sheetName, entityType, orderIds, actorEmail)
   if (!Array.isArray(orderIds) || orderIds.length === 0) {
     throw new Error('ไม่พบข้อมูลลำดับที่ต้องการจัดเรียง');
   }
+
+  const cleanOrder = sanitizeStringArray_(orderIds, 300);
+  const rankMap = {};
+  cleanOrder.forEach(function (id, index) {
+    rankMap[id] = index + 1;
+  });
+
   const sheet = ss.getSheetByName(sheetName);
   const rows = sheetToObjects_(sheet);
+  const isLink = entityType === 'link';
+  const sortCol = isLink ? 10 : 6;
+  const updatedCol = isLink ? 13 : 8;
+  const now = nowIso_();
+
   const beforeOrder = rows
     .filter(function (r) {
       return !toBool_(r.is_deleted, false);
@@ -1353,26 +2471,12 @@ function handleReorderEntities_(ss, sheetName, entityType, orderIds, actorEmail)
       return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
     })
     .map(function (r) {
-      return r.id;
+      return String(r.id);
     });
 
-  const orderMap = {};
-  const cleanOrder = [];
-  for (let i = 0; i < orderIds.length; i++) {
-    const cleanId = sanitizeId_(orderIds[i]);
-    if (cleanId && !orderMap[cleanId]) {
-      orderMap[cleanId] = i + 1;
-      cleanOrder.push(cleanId);
-    }
-  }
-
-  const isLink = entityType === 'link';
-  const sortCol = isLink ? 10 : 6;
-  const updatedCol = isLink ? 13 : 8;
-  const now = nowIso_();
-
   for (let i = 0; i < rows.length; i++) {
-    const nextOrder = orderMap[rows[i].id];
+    const id = String(rows[i].id);
+    const nextOrder = rankMap[id];
     if (nextOrder) {
       sheet.getRange(i + 2, sortCol).setValue(nextOrder);
       sheet.getRange(i + 2, updatedCol).setValue(now);
@@ -1422,7 +2526,7 @@ function safeJsonStringify_(obj, maxLen) {
 }
 
 /* ============================================================================
- * Read & Serialization Helpers (Role-Scoped)
+ * Read & Serialization Helpers (Role-Scoped — Never Expose Password Hashes)
  * ========================================================================== */
 
 function serializeLinkRow_(r, idx) {
@@ -1458,18 +2562,22 @@ function serializeGroupRow_(r, idx, entityType) {
   };
 }
 
-function serializeAdminRow_(r) {
-  const email = normalizeEmail_(r.email);
-  const isPrimary = email === PRIMARY_SUPER_ADMIN_EMAIL;
+function serializeUserRow_(r) {
+  const username = normalizeEmail_(r.username);
+  const isPrimary = username === PRIMARY_SUPER_ADMIN_EMAIL;
   return {
-    email: email,
+    username: username,
+    displayName: unescapeFromSheetCell_(r.display_name) || username,
     role: isPrimary ? ROLES.SUPER_ADMIN : String(r.role || ROLES.ADMIN),
-    status: isPrimary ? ADMIN_STATUS.ACTIVE : String(r.status || ADMIN_STATUS.REVOKED),
-    grantedAt: String(r.granted_at || ''),
-    grantedBy: unescapeFromSheetCell_(r.granted_by),
-    revokedAt: isPrimary ? '' : String(r.revoked_at || ''),
-    revokedBy: isPrimary ? '' : unescapeFromSheetCell_(r.revoked_by),
+    status: isPrimary ? USER_STATUS.ACTIVE : String(r.status || USER_STATUS.REVOKED),
+    mustChangePassword: toBool_(r.must_change_password, false),
+    failedLoginCount: Number(r.failed_login_count) || 0,
+    lockedUntil: String(r.locked_until || ''),
+    createdAt: String(r.created_at || ''),
+    createdBy: unescapeFromSheetCell_(r.created_by),
     updatedAt: String(r.updated_at || ''),
+    updatedBy: unescapeFromSheetCell_(r.updated_by),
+    lastLoginAt: String(r.last_login_at || ''),
     isPrimary: isPrimary,
   };
 }
@@ -1507,7 +2615,7 @@ function readDataForRole_(ss, role) {
       return a.sortOrder - b.sortOrder;
     });
 
-  // Public users only receive active, visible records (never hidden, deleted, admins, or auditLogs)
+  // Public users only receive active, visible records (never hidden, deleted, users, or auditLogs)
   if (role === ROLES.NONE) {
     links = links.filter(function (l) {
       return !l.isDeleted && l.visible;
@@ -1521,7 +2629,7 @@ function readDataForRole_(ss, role) {
   }
 
   let auditLogs = [];
-  let admins = [];
+  let users = [];
 
   if (role === ROLES.SUPER_ADMIN) {
     const auditRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.AUDIT));
@@ -1543,90 +2651,81 @@ function readDataForRole_(ss, role) {
       .reverse()
       .slice(0, 200);
 
-    const adminsRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.ADMINS));
-    admins = adminsRaw.map(serializeAdminRow_);
-    // Ensure primary agency Super Admin appears first, then other Super Admins, then Active Admins, then Revoked
-    admins.sort(function (a, b) {
+    const usersRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.USERS));
+    users = usersRaw.map(serializeUserRow_);
+    users.sort(function (a, b) {
       if (a.isPrimary && !b.isPrimary) return -1;
       if (!a.isPrimary && b.isPrimary) return 1;
-      if (a.status !== b.status) return a.status === ADMIN_STATUS.ACTIVE ? -1 : 1;
+      const statusRank = function (s) {
+        if (s === USER_STATUS.ACTIVE) return 0;
+        if (s === USER_STATUS.SUSPENDED) return 1;
+        return 2;
+      };
+      if (statusRank(a.status) !== statusRank(b.status)) {
+        return statusRank(a.status) - statusRank(b.status);
+      }
       if (a.role !== b.role) return a.role === ROLES.SUPER_ADMIN ? -1 : 1;
-      return String(b.grantedAt || '').localeCompare(String(a.grantedAt || ''));
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
   }
 
   let lastUpdated = '';
-  const allDates = links
-    .map(function (x) {
-      return x.updatedAt;
-    })
-    .concat(
-      topics.map(function (x) {
-        return x.updatedAt;
-      }),
-      orgs.map(function (x) {
-        return x.updatedAt;
-      })
-    )
-    .filter(Boolean)
-    .sort();
-  if (allDates.length > 0) {
-    lastUpdated = allDates[allDates.length - 1];
-  }
+  links.forEach(function (l) {
+    if (l.updatedAt && l.updatedAt > lastUpdated) lastUpdated = l.updatedAt;
+  });
 
-  const out = {
+  const payload = {
     links: links,
     topics: topics,
     orgs: orgs,
-    lastUpdated: lastUpdated,
+    lastUpdated: lastUpdated || nowIso_(),
   };
 
   if (role === ROLES.SUPER_ADMIN) {
-    out.auditLogs = auditLogs;
-    out.admins = admins;
+    payload.auditLogs = auditLogs;
+    payload.users = users;
   }
 
-  return out;
+  return payload;
 }
 
 function sheetToObjects_(sheet) {
-  if (!sheet) return [];
-  const lastRow = sheet.getLastRow();
-  const lastCol = sheet.getLastColumn();
-  if (lastRow <= 1 || lastCol === 0) return [];
-  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-  const headers = values[0];
-  const out = [];
-  for (let r = 1; r < values.length; r++) {
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0].map(function (h) {
+    return String(h).trim();
+  });
+  const list = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (row.join('').trim() === '') continue;
     const obj = {};
-    let hasValue = false;
     for (let c = 0; c < headers.length; c++) {
-      const val = values[r][c];
-      if (val !== '' && val !== null && val !== undefined) hasValue = true;
-      obj[String(headers[c])] = val;
+      obj[headers[c]] = row[c];
     }
-    if (hasValue) out.push(obj);
+    list.push(obj);
   }
-  return out;
+  return list;
 }
 
-function parseJsonArray_(val) {
-  if (Array.isArray(val)) return val;
+function parseJsonArray_(raw) {
+  if (Array.isArray(raw)) return raw;
   try {
-    const parsed = JSON.parse(String(val || '[]'));
+    const parsed = JSON.parse(String(raw || '[]'));
     return Array.isArray(parsed) ? parsed : [];
   } catch (_) {
     return [];
   }
 }
 
-function toBool_(val, defaultVal) {
-  if (typeof val === 'boolean') return val;
-  if (val === '' || val === null || val === undefined) return Boolean(defaultVal);
-  const str = String(val).trim().toLowerCase();
-  if (str === 'true' || str === '1' || str === 'yes') return true;
-  if (str === 'false' || str === '0' || str === 'no') return false;
-  return Boolean(defaultVal);
+function toBool_(value, defaultValue) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const v = value.trim().toLowerCase();
+    if (v === 'true') return true;
+    if (v === 'false') return false;
+  }
+  return defaultValue;
 }
 
 function jsonResponse_(obj) {

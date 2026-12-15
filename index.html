@@ -24,8 +24,6 @@
       href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <!-- Google Identity Services (Sign in with Google — ID Token verified server-side) -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <style>
       :root {
@@ -351,21 +349,7 @@
         color: #ffffff;
       }
 
-      /* Admin Management & Audit Diff Styles */
-      .gsi-wrap {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        padding: 18px 16px;
-        border-radius: 10px;
-        border: 1px solid var(--border-subtle);
-        background: var(--bg-surface-subtle);
-        margin-top: 12px;
-        text-align: center;
-      }
-
+      /* Auth, User Management & Audit Diff Styles */
       .auth-setup-box {
         padding: 12px 14px;
         border-radius: 9px;
@@ -375,6 +359,49 @@
         font-size: 0.84375rem;
         line-height: 1.5;
         text-align: left;
+      }
+
+      .temp-password-box {
+        padding: 14px 16px;
+        border-radius: 10px;
+        border: 1px solid #a7f3d0;
+        background: var(--emerald-50);
+        color: var(--emerald-950);
+        margin-bottom: 14px;
+      }
+
+      .temp-password-box[hidden] {
+        display: none;
+      }
+
+      .temp-password-title {
+        font-family: var(--font-display);
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin: 0 0 6px;
+        color: var(--emerald-900);
+      }
+
+      .temp-password-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      .temp-password-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 7px 12px;
+        border-radius: 7px;
+        background: #ffffff;
+        border: 1px solid #86efac;
+        color: var(--emerald-950);
+        user-select: all;
       }
 
       .admin-status-badge {
@@ -391,6 +418,12 @@
         background: var(--emerald-50);
         color: var(--emerald-900);
         border: 1px solid #a7f3d0;
+      }
+
+      .admin-status-badge.is-suspended {
+        background: var(--warn-50);
+        color: var(--warn-700);
+        border: 1px solid #fde68a;
       }
 
       .admin-status-badge.is-revoked {
@@ -422,6 +455,17 @@
         font-size: 0.78rem;
         color: var(--ink-muted);
         white-space: nowrap;
+      }
+
+      .user-manage-row {
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+
+      .user-manage-row .manage-row-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
       }
 
       .audit-diff-details {
@@ -1290,6 +1334,89 @@
         box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
       }
 
+      .form-input[readonly] {
+        background-color: var(--bg-surface-subtle);
+        color: var(--ink-secondary);
+        cursor: default;
+      }
+
+      .password-field-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .password-field-wrap .form-input {
+        padding-right: 42px;
+      }
+
+      .password-toggle-btn {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+      }
+
+      .password-toggle-btn:hover,
+      .password-toggle-btn:focus-visible {
+        color: var(--emerald-700);
+        background-color: var(--emerald-50);
+        outline: none;
+      }
+
+      .password-toggle-btn svg {
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+      }
+
+      .auth-mode-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 14px;
+        padding: 4px;
+        border-radius: 9px;
+        background-color: var(--bg-surface-subtle);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .auth-mode-tabs[hidden] {
+        display: none;
+      }
+
+      .auth-mode-tab {
+        flex: 1;
+        min-height: 34px;
+        padding: 6px 10px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-display);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+      }
+
+      .auth-mode-tab.is-active {
+        background-color: var(--bg-surface);
+        color: var(--emerald-800);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 31, 25, 0.08);
+      }
+
       .form-hint {
         font-size: 0.78125rem;
         color: var(--ink-muted);
@@ -1615,16 +1742,18 @@
 
         <div class="header-right">
           <div class="header-auth-bar" id="header-auth-bar">
-            <button type="button" id="btn-open-auth" class="auth-login-btn" title="เข้าสู่ระบบผู้ดูแลด้วยบัญชี Gmail">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="currentColor" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.46-1.74 4.28-5.27 4.28-3.17 0-5.76-2.62-5.76-5.86s2.59-5.86 5.76-5.86c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.1 3.2 3 7.31 3 12.5s4.1 9.3 9.17 9.3c5.29 0 8.8-3.72 8.8-8.95 0-.6-.06-1.15-.16-1.75z" />
+            <button type="button" id="btn-open-auth" class="auth-login-btn" title="เข้าสู่ระบบผู้ดูแลด้วยชื่อผู้ใช้และรหัสผ่าน">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
               </svg>
-              <span>เข้าสู่ระบบด้วย Google</span>
+              <span>เข้าสู่ระบบผู้ดูแล</span>
             </button>
             <div class="auth-user-chip" id="auth-user-chip" hidden>
               <span class="auth-user-email" id="auth-user-email"></span>
               <span class="auth-role-tag" id="auth-user-role"></span>
             </div>
+            <button type="button" id="btn-open-change-password" class="auth-logout-btn" hidden>เปลี่ยนรหัสผ่าน</button>
             <button type="button" id="btn-auth-logout" class="auth-logout-btn" hidden>ออกจากระบบ</button>
           </div>
           <div class="header-summary" aria-label="สรุปจำนวนหมวดหมู่และระบบงานราชการที่ไม่ซ้ำกัน">
@@ -1744,7 +1873,7 @@
                 <path d="M19 8v6" />
                 <path d="M22 11h-6" />
               </svg>
-              <span>จัดการผู้ดูแลระบบ</span>
+              <span>จัดการผู้ใช้งาน</span>
             </button>
             <button type="button" id="btn-history" class="text-tool-btn" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1894,8 +2023,8 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label" for="link-actor">ผู้ดำเนินการ (ยืนยันจากบัญชี Google)</label>
-              <input type="text" id="link-actor" class="form-input" readonly placeholder="ยืนยันอัตโนมัติจาก Google ID Token" />
+              <label class="form-label" for="link-actor">ผู้ดำเนินการ (ยืนยันจากบัญชีผู้ใช้งาน)</label>
+              <input type="text" id="link-actor" class="form-input" readonly placeholder="ยืนยันอัตโนมัติจากเซสชันผู้ดูแลระบบ" />
             </div>
 
             <div class="form-field is-full">
@@ -2025,11 +2154,11 @@
       </div>
     </div>
 
-    <!-- Modal 6: Sign in with Google (Admin / Super Admin) -->
+    <!-- Modal 6: Username & Password Login + First-Time Setup (Single Super Admin / Admin) -->
     <div id="auth-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div class="modal-dialog is-compact">
         <div class="modal-header">
-          <h2 class="modal-title" id="auth-modal-title">เข้าสู่ระบบด้วย Google (Gmail)</h2>
+          <h2 class="modal-title" id="auth-modal-title">เข้าสู่ระบบผู้ดูแลระบบ</h2>
           <button type="button" class="icon-btn" data-close-modal="auth-modal" aria-label="ปิดหน้าต่าง">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18" />
@@ -2038,31 +2167,175 @@
           </button>
         </div>
         <div class="modal-body">
-          <p style="margin: 0; color: var(--ink-secondary); font-size: 0.9375rem;">
-            ใช้บัญชี Gmail เข้าสู่ระบบโดยตรง ไม่ต้องสมัครสมาชิก และไม่ต้องสร้างชื่อผู้ใช้หรือรหัสผ่าน
+          <p id="auth-modal-subtitle" style="margin: 0 0 14px; color: var(--ink-secondary); font-size: 0.9rem;">
+            สำหรับผู้ดูแลระบบ (Super Admin / Admin) ที่ได้รับอนุมัติจากหน่วยงานเท่านั้น
             บุคคลทั่วไปสามารถค้นหาและเปิดลิงก์ทั้งหมดได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
           </p>
 
-          <div id="auth-modal-setup" class="auth-setup-box" style="margin-top: 12px;" hidden></div>
-          <div id="auth-modal-status" class="notice-banner" style="margin-top: 12px; margin-bottom: 0;" hidden></div>
-
-          <div id="gsi-container" class="gsi-wrap">
-            <div id="google-signin-button-wrap"></div>
-            <p class="form-hint" style="margin: 0;">Super Admin: digitalhealthnayok@gmail.com (บัญชีหลักหน่วยงาน), tithita.c.2022@gmail.com (ผู้พัฒนา) และ Admin ที่ได้รับอนุมัติ</p>
+          <div id="auth-mode-tabs" class="auth-mode-tabs" hidden>
+            <button type="button" id="tab-first-time-setup" class="auth-mode-tab is-active" data-auth-tab="setup">
+              ตั้งรหัสผ่านครั้งแรก
+            </button>
+            <button type="button" id="tab-login" class="auth-mode-tab" data-auth-tab="login">
+              เข้าสู่ระบบปกติ
+            </button>
           </div>
+
+          <div id="auth-modal-setup" class="auth-setup-box" style="margin-bottom: 12px;" hidden></div>
+          <div id="auth-modal-status" class="notice-banner" style="margin-bottom: 12px;" hidden></div>
+
+          <!-- First-Time Setup Form (Visible ONLY until Super Admin sets initial password once) -->
+          <form id="first-time-setup-form" novalidate hidden>
+            <div class="notice-banner" style="margin-bottom: 12px;">
+              <strong>ตั้งรหัสผ่านครั้งแรก (First-Time Setup):</strong> ยืนยันสิทธิ์ด้วยรหัสเปิดใช้งานแบบใช้ครั้งเดียวจาก Backend เพื่อตั้งรหัสผ่านให้บัญชี Super Admin หลักด้วยตนเอง เมื่อสำเร็จหน้านี้จะถูกปิดถาวรโดยอัตโนมัติ
+            </div>
+
+            <div id="fts-code-missing-notice" class="auth-setup-box" style="margin-bottom: 12px;" hidden>
+              ยังไม่ได้สร้างรหัสเปิดใช้งานครั้งแรก (หรือรหัสหมดอายุแล้ว) — กรุณาเปิด Google Apps Script Editor แล้วกดรันฟังก์ชัน <code>generateFirstTimeActivationCode</code> เพื่อรับรหัสเปิดใช้งานแบบใช้ครั้งเดียว
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+              <div class="form-field">
+                <label class="form-label" for="fts-username">บัญชี Super Admin หลัก</label>
+                <input
+                  type="email"
+                  id="fts-username"
+                  class="form-input"
+                  value="digitalhealthnayok@gmail.com"
+                  readonly
+                  autocomplete="username"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="fts-activation-code">รหัสเปิดใช้งานแบบใช้ครั้งเดียว (Activation Code) <span class="req">*</span></label>
+                <div class="password-field-wrap">
+                  <input
+                    type="password"
+                    id="fts-activation-code"
+                    class="form-input"
+                    maxlength="64"
+                    required
+                    autocomplete="off"
+                    placeholder="เช่น XXXX-XXXX-XXXX-XXXX-XXXX"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle-btn"
+                    data-toggle-password="fts-activation-code"
+                    aria-label="แสดงรหัสเปิดใช้งาน"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="fts-password">ตั้งรหัสผ่านใหม่ <span class="req">*</span></label>
+                <div class="password-field-wrap">
+                  <input
+                    type="password"
+                    id="fts-password"
+                    class="form-input"
+                    maxlength="128"
+                    required
+                    autocomplete="new-password"
+                    placeholder="อย่างน้อย 12 ตัวอักษร (A-Z, a-z, 0-9, อักขระพิเศษ)"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle-btn"
+                    data-toggle-password="fts-password"
+                    aria-label="แสดงรหัสผ่าน"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+                <span class="form-hint">ความยาวอย่างน้อย 12 ตัวอักษร และต้องมีตัวพิมพ์ใหญ่ (A-Z), ตัวพิมพ์เล็ก (a-z), ตัวเลข (0-9) และอักขระพิเศษ (เช่น !@#$%) อย่างน้อยอย่างละ 1 ตัว</span>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="fts-confirm">ยืนยันรหัสผ่านใหม่ <span class="req">*</span></label>
+                <div class="password-field-wrap">
+                  <input
+                    type="password"
+                    id="fts-confirm"
+                    class="form-input"
+                    maxlength="128"
+                    required
+                    autocomplete="new-password"
+                    placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle-btn"
+                    data-toggle-password="fts-confirm"
+                    aria-label="แสดงรหัสผ่านยืนยัน"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+              </div>
+
+              <p class="form-error" id="fts-error" hidden style="margin: 0;"></p>
+            </div>
+          </form>
+
+          <!-- Standard Username & Password Login Form -->
+          <form id="login-form" novalidate>
+            <div id="login-fields-wrap" class="form-grid" style="grid-template-columns: 1fr;">
+              <div class="form-field">
+                <label class="form-label" for="login-username">ชื่อผู้ใช้งาน (Email) <span class="req">*</span></label>
+                <input
+                  type="email"
+                  id="login-username"
+                  class="form-input"
+                  maxlength="160"
+                  required
+                  autocomplete="username"
+                  placeholder="digitalhealthnayok@gmail.com"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="login-password">รหัสผ่าน <span class="req">*</span></label>
+                <div class="password-field-wrap">
+                  <input
+                    type="password"
+                    id="login-password"
+                    class="form-input"
+                    maxlength="128"
+                    required
+                    autocomplete="current-password"
+                    placeholder="กรอกรหัสผ่าน"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle-btn"
+                    data-toggle-password="login-password"
+                    aria-label="แสดงรหัสผ่าน"
+                    aria-pressed="false"
+                  ></button>
+                </div>
+              </div>
+
+              <p class="form-error" id="login-error" hidden style="margin: 0;"></p>
+              <p class="form-hint" style="margin: 2px 0 0;">
+                ระบบไม่เปิดให้สมัครสมาชิกด้วยตนเอง หากลืมรหัสผ่านกรุณาติดต่อ Super Admin กลุ่มงานสุขภาพดิจิทัล สสจ.นครนายก
+              </p>
+            </div>
+          </form>
         </div>
         <div class="modal-footer">
-          <button type="button" id="btn-auth-modal-logout" class="btn btn-secondary" hidden>ออกจากบัญชีนี้</button>
-          <button type="button" class="btn btn-secondary" data-close-modal="auth-modal">ปิด</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="auth-modal">ยกเลิก</button>
+          <button type="submit" form="first-time-setup-form" id="btn-fts-submit" class="btn btn-primary" hidden>ยืนยันและตั้งรหัสผ่านครั้งแรก</button>
+          <button type="submit" form="login-form" id="btn-login-submit" class="btn btn-primary">เข้าสู่ระบบ</button>
         </div>
       </div>
     </div>
 
-    <!-- Modal 7: Admin Management (Super Admin Only) -->
+    <!-- Modal 7: User Management (Super Admin Only) -->
     <div id="admins-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="admins-modal-title">
       <div class="modal-dialog">
         <div class="modal-header">
-          <h2 class="modal-title" id="admins-modal-title">จัดการผู้ดูแลระบบ (Admin Management)</h2>
+          <h2 class="modal-title" id="admins-modal-title">จัดการผู้ใช้งานระบบ (User Management)</h2>
           <button type="button" class="icon-btn" data-close-modal="admins-modal" aria-label="ปิดหน้าต่าง">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18" />
@@ -2072,36 +2345,154 @@
         </div>
         <div class="modal-body">
           <p class="form-hint" style="margin-top: 0;">
-            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Gmail ได้ทันที โดยบัญชีหลักของหน่วยงาน (digitalhealthnayok@gmail.com) ถูกล็อกถาวรไม่สามารถลบหรือเพิกถอนได้ และบัญชีหลักสามารถปรับเปลี่ยนสิทธิ์ Super Admin ในอนาคตได้
+            Super Admin หลัก (digitalhealthnayok@gmail.com) สามารถสร้างบัญชี Admin เพิ่มเติม ระงับบัญชี เพิกถอนสิทธิ์ และรีเซ็ตรหัสผ่านชั่วคราวได้ (ระบบจะบังคับเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก)
+            โดยบัญชี Super Admin หลักมีเพียงบัญชีเดียวและถูกล็อกถาวรไม่สามารถลบ ระงับ หรือเพิกถอนได้
           </p>
 
-          <form id="admin-grant-form" class="form-grid" novalidate style="margin-bottom: 12px;">
-            <div class="form-field is-full">
-              <label class="form-label" for="admin-email-input">อีเมลบัญชี Gmail ที่ต้องการเพิ่มสิทธิ์ผู้ดูแล <span class="req">*</span></label>
-              <div class="inline-add-row">
-                <input
-                  type="email"
-                  id="admin-email-input"
-                  class="form-input"
-                  maxlength="160"
-                  required
-                  placeholder="example@gmail.com"
-                  autocomplete="off"
-                />
-                <select id="admin-role-select" class="form-select" style="width: auto; min-width: 140px;" aria-label="ระดับสิทธิ์" hidden>
-                  <option value="admin" selected>Admin</option>
-                  <option value="super_admin">Super Admin</option>
-                </select>
-                <button type="submit" id="btn-grant-admin" class="btn btn-primary">เพิ่มสิทธิ์</button>
+          <div id="temp-password-box" class="temp-password-box" hidden>
+            <p class="temp-password-title" id="temp-password-title">รหัสผ่านชั่วคราวแบบใช้ครั้งเดียว (แสดงเพียงครั้งเดียวเท่านั้น)</p>
+            <p class="form-hint" style="margin: 0; color: var(--emerald-900);">
+              กรุณาคัดลอกและส่งมอบให้ผู้ใช้งานผ่านช่องทางที่ปลอดภัย ผู้ใช้งานจะถูกบังคับให้ตั้งรหัสผ่านใหม่ทันทีเมื่อเข้าสู่ระบบครั้งแรก
+            </p>
+            <div class="temp-password-row">
+              <code id="temp-password-code" class="temp-password-code"></code>
+              <div style="display: inline-flex; gap: 6px;">
+                <button type="button" id="btn-copy-temp-password" class="btn btn-primary btn-sm">คัดลอกรหัสผ่าน</button>
+                <button type="button" id="btn-dismiss-temp-password" class="btn btn-secondary btn-sm">ซ่อน</button>
               </div>
-              <span class="form-error" id="admin-form-error" hidden></span>
             </div>
+          </div>
+
+          <form id="user-create-form" class="form-grid" novalidate style="margin-bottom: 12px;">
+            <div class="form-field">
+              <label class="form-label" for="admin-email-input">ชื่อผู้ใช้งาน Admin (Email) <span class="req">*</span></label>
+              <input
+                type="email"
+                id="admin-email-input"
+                class="form-input"
+                maxlength="160"
+                required
+                placeholder="staff.nyk@gmail.com"
+                autocomplete="off"
+              />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="admin-displayname-input">ชื่อ-สกุล / ตำแหน่ง</label>
+              <input
+                type="text"
+                id="admin-displayname-input"
+                class="form-input"
+                maxlength="120"
+                placeholder="เช่น จนท.กลุ่มงานสุขภาพดิจิทัล"
+                autocomplete="off"
+              />
+            </div>
+            <div class="form-field is-full" style="flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+              <button type="submit" id="btn-grant-admin" class="btn btn-primary">สร้างบัญชี Admin</button>
+            </div>
+            <span class="form-error is-full" id="admin-form-error" hidden></span>
           </form>
 
           <ul id="admins-list" class="manage-list"></ul>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="admins-modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 8: Change Password (Self-service & Mandatory First Login) -->
+    <div id="change-password-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="change-password-title">
+      <div class="modal-dialog is-compact">
+        <div class="modal-header">
+          <h2 class="modal-title" id="change-password-title">เปลี่ยนรหัสผ่าน</h2>
+          <button type="button" id="btn-close-change-password" class="icon-btn" data-close-modal="change-password-modal" aria-label="ปิดหน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <form id="change-password-form" class="modal-body" novalidate>
+          <div id="change-password-mandatory-notice" class="auth-setup-box" style="margin-bottom: 14px;" hidden>
+            <strong>บังคับเปลี่ยนรหัสผ่าน:</strong> ท่านกำลังใช้งานรหัสผ่านชั่วคราว กรุณาตั้งรหัสผ่านใหม่ที่ปลอดภัยก่อนเริ่มใช้งานระบบ
+          </div>
+
+          <div class="form-grid" style="grid-template-columns: 1fr;">
+            <div class="form-field">
+              <label class="form-label" for="cp-current">รหัสผ่านปัจจุบัน / รหัสผ่านชั่วคราว <span class="req">*</span></label>
+              <div class="password-field-wrap">
+                <input
+                  type="password"
+                  id="cp-current"
+                  class="form-input"
+                  maxlength="128"
+                  required
+                  autocomplete="current-password"
+                  placeholder="กรอกรหัสผ่านปัจจุบัน"
+                />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  data-toggle-password="cp-current"
+                  aria-label="แสดงรหัสผ่านปัจจุบัน"
+                  aria-pressed="false"
+                ></button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="cp-new">รหัสผ่านใหม่ <span class="req">*</span></label>
+              <div class="password-field-wrap">
+                <input
+                  type="password"
+                  id="cp-new"
+                  class="form-input"
+                  maxlength="128"
+                  required
+                  autocomplete="new-password"
+                  placeholder="อย่างน้อย 12 ตัวอักษร (A-Z, a-z, 0-9 และอักขระพิเศษ)"
+                />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  data-toggle-password="cp-new"
+                  aria-label="แสดงรหัสผ่านใหม่"
+                  aria-pressed="false"
+                ></button>
+              </div>
+              <span class="form-hint">ความยาวอย่างน้อย 12 ตัวอักษร และต้องมีตัวพิมพ์ใหญ่ (A-Z), ตัวพิมพ์เล็ก (a-z), ตัวเลข (0-9) และอักขระพิเศษ (เช่น !@#$%) อย่างน้อยอย่างละ 1 ตัว</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="cp-confirm">ยืนยันรหัสผ่านใหม่ <span class="req">*</span></label>
+              <div class="password-field-wrap">
+                <input
+                  type="password"
+                  id="cp-confirm"
+                  class="form-input"
+                  maxlength="128"
+                  required
+                  autocomplete="new-password"
+                  placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  data-toggle-password="cp-confirm"
+                  aria-label="แสดงรหัสผ่านยืนยัน"
+                  aria-pressed="false"
+                ></button>
+              </div>
+            </div>
+
+            <p class="form-error" id="cp-error" hidden style="margin: 0;"></p>
+          </div>
+        </form>
+        <div class="modal-footer">
+          <button type="button" id="btn-cp-logout" class="btn btn-secondary" hidden>ออกจากระบบ</button>
+          <button type="button" id="btn-cp-cancel" class="btn btn-secondary" data-close-modal="change-password-modal">ยกเลิก</button>
+          <button type="submit" form="change-password-form" id="btn-cp-submit" class="btn btn-primary">บันทึกรหัสผ่านใหม่</button>
         </div>
       </div>
     </div>
@@ -2114,15 +2505,13 @@
 
       /**
        * =========================================================================
-       * การเชื่อมต่อฐานข้อมูลกลาง Google Sheets + ระบบยืนยันตัวตน Google (RBAC)
+       * การเชื่อมต่อฐานข้อมูลกลาง Google Sheets + ระบบยืนยันตัวตน Username/Password (RBAC)
        * - APPS_SCRIPT_API_URL: Web App URL (/exec) จาก Google Apps Script
-       * - GOOGLE_CLIENT_ID:    OAuth 2.0 Web Client ID (ค่าสาธารณะ ไม่ใช่ Client Secret)
-       * ห้ามใส่ Client Secret หรือข้อมูลลับใด ๆ ในไฟล์นี้เด็ดขาด
-       * สิทธิ์ผู้ดูแลระบบตรวจสอบจาก Google ID Token ที่ฝั่ง Backend ทุกครั้ง
+       * ห้ามฝังรหัสผ่านหรือข้อมูลลับใด ๆ ในไฟล์นี้เด็ดขาด
+       * รหัสผ่าน (PBKDF2-HMAC-SHA256) และ Session Token ตรวจสอบที่ฝั่ง Backend ทุกครั้ง
        * =========================================================================
        */
       const APPS_SCRIPT_API_URL = '';
-      const GOOGLE_CLIENT_ID = '';
 
       /**
        * ข้อมูลตั้งต้น (Seed Data) — 11 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 75 ระบบงานราชการที่ตรวจสอบแล้ว
@@ -2455,13 +2844,13 @@
 
       const VIEW_MODE_KEY = 'dhlc_view_mode_pref';
 
-      // Application State (In-memory synced with Google Sheets via Apps Script; auth token kept strictly in JS memory, NEVER in localStorage)
+      // Application State (In-memory synced with Google Sheets via Apps Script; session token kept strictly in JS memory, NEVER in localStorage)
       const state = {
         links: SEED_LINKS.map(function (x) { return Object.assign({}, x, { topics: x.topics.slice(), orgs: x.orgs.slice() }); }),
         topics: SEED_TOPICS.map(function (x) { return Object.assign({}, x); }),
         orgs: SEED_ORGS.map(function (x) { return Object.assign({}, x); }),
         auditLogs: [],
-        admins: [],
+        users: [],
         lastUpdated: '2026-12-04T09:00:00.000Z',
         viewMode: loadSavedViewMode(),
         showHidden: false,
@@ -2471,16 +2860,21 @@
         clientToken: createSessionToken(),
         pendingConfirmFn: null,
         connectedBackend: Boolean(APPS_SCRIPT_API_URL && APPS_SCRIPT_API_URL.trim()),
-        configuredGoogleAuth: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID.trim()),
-        gsiInitialized: false,
+        setupStatus: {
+          firstTimeSetupOpen: false,
+          activationCodeIssued: false,
+          primaryUsername: 'digitalhealthnayok@gmail.com',
+        },
+        authModalMode: 'login',
         auth: {
-          idToken: '',
+          sessionToken: '',
           authenticated: false,
-          email: '',
-          name: '',
-          picture: '',
+          username: '',
+          displayName: '',
           role: 'none', // 'super_admin' | 'admin' | 'none' — populated ONLY from Backend response
           isPrimaryAgencyAdmin: false, // populated ONLY from Backend response
+          mustChangePassword: false, // populated ONLY from Backend response
+          expiresAt: '',
         },
       };
 
@@ -2510,21 +2904,54 @@
       const modeButtons = Array.from(document.querySelectorAll('.mode-btn[data-mode]'));
       const toastStackEl = document.getElementById('toast-stack');
 
-      // Auth & Admin Management DOM
+      // Auth, First-Time Setup, Password & User Management DOM
       const btnOpenAuthEl = document.getElementById('btn-open-auth');
       const authUserChipEl = document.getElementById('auth-user-chip');
       const authUserEmailEl = document.getElementById('auth-user-email');
       const authUserRoleEl = document.getElementById('auth-user-role');
+      const btnOpenChangePasswordEl = document.getElementById('btn-open-change-password');
       const btnAuthLogoutEl = document.getElementById('btn-auth-logout');
+      const authModalTitleEl = document.getElementById('auth-modal-title');
+      const authModeTabsEl = document.getElementById('auth-mode-tabs');
+      const tabFirstTimeSetupEl = document.getElementById('tab-first-time-setup');
+      const tabLoginEl = document.getElementById('tab-login');
       const authModalSetupEl = document.getElementById('auth-modal-setup');
       const authModalStatusEl = document.getElementById('auth-modal-status');
-      const gsiContainerEl = document.getElementById('gsi-container');
-      const googleSignInBtnWrapEl = document.getElementById('google-signin-button-wrap');
-      const adminGrantFormEl = document.getElementById('admin-grant-form');
+      const firstTimeSetupFormEl = document.getElementById('first-time-setup-form');
+      const ftsCodeMissingNoticeEl = document.getElementById('fts-code-missing-notice');
+      const ftsUsernameEl = document.getElementById('fts-username');
+      const ftsActivationCodeEl = document.getElementById('fts-activation-code');
+      const ftsPasswordEl = document.getElementById('fts-password');
+      const ftsConfirmEl = document.getElementById('fts-confirm');
+      const ftsErrorEl = document.getElementById('fts-error');
+      const btnFtsSubmitEl = document.getElementById('btn-fts-submit');
+      const loginFormEl = document.getElementById('login-form');
+      const loginFieldsWrapEl = document.getElementById('login-fields-wrap');
+      const loginUsernameEl = document.getElementById('login-username');
+      const loginPasswordEl = document.getElementById('login-password');
+      const loginErrorEl = document.getElementById('login-error');
+      const btnLoginSubmitEl = document.getElementById('btn-login-submit');
+      const userCreateFormEl = document.getElementById('user-create-form');
       const adminEmailInputEl = document.getElementById('admin-email-input');
+      const adminDisplayNameInputEl = document.getElementById('admin-displayname-input');
       const btnGrantAdminEl = document.getElementById('btn-grant-admin');
       const adminFormErrorEl = document.getElementById('admin-form-error');
       const adminsListEl = document.getElementById('admins-list');
+      const tempPasswordBoxEl = document.getElementById('temp-password-box');
+      const tempPasswordTitleEl = document.getElementById('temp-password-title');
+      const tempPasswordCodeEl = document.getElementById('temp-password-code');
+      const btnCopyTempPasswordEl = document.getElementById('btn-copy-temp-password');
+      const btnDismissTempPasswordEl = document.getElementById('btn-dismiss-temp-password');
+      const changePasswordFormEl = document.getElementById('change-password-form');
+      const cpMandatoryNoticeEl = document.getElementById('change-password-mandatory-notice');
+      const cpCurrentEl = document.getElementById('cp-current');
+      const cpNewEl = document.getElementById('cp-new');
+      const cpConfirmEl = document.getElementById('cp-confirm');
+      const cpErrorEl = document.getElementById('cp-error');
+      const btnCloseChangePasswordEl = document.getElementById('btn-close-change-password');
+      const btnCpCancelEl = document.getElementById('btn-cp-cancel');
+      const btnCpLogoutEl = document.getElementById('btn-cp-logout');
+      const btnCpSubmitEl = document.getElementById('btn-cp-submit');
 
       // Link Modal DOM
       const linkFormEl = document.getElementById('link-form');
@@ -2707,15 +3134,16 @@
       }
 
       /* =========================================================================
-       * Google Identity Services & Backend RBAC API Layer
-       * - Google ID Token held strictly in JS memory (NEVER localStorage)
-       * - Role & permissions verified exclusively by Backend on every request
+       * Username / Password Authentication & Backend RBAC API Layer
+       * - Session Token held strictly in JS memory (NEVER localStorage)
+       * - Password hash (PBKDF2-HMAC-SHA256), session & RBAC verified exclusively by Backend
        * ======================================================================= */
 
       function canEditLinks() {
         return (
           state.auth.authenticated &&
-          Boolean(state.auth.idToken) &&
+          Boolean(state.auth.sessionToken) &&
+          !state.auth.mustChangePassword &&
           (state.auth.role === 'super_admin' || state.auth.role === 'admin')
         );
       }
@@ -2723,7 +3151,8 @@
       function isSuperAdmin() {
         return (
           state.auth.authenticated &&
-          Boolean(state.auth.idToken) &&
+          Boolean(state.auth.sessionToken) &&
+          !state.auth.mustChangePassword &&
           state.auth.role === 'super_admin'
         );
       }
@@ -2737,38 +3166,54 @@
       function applyServerAuth(auth) {
         if (!auth || typeof auth !== 'object') return;
         state.auth.authenticated = Boolean(auth.authenticated);
-        state.auth.email = String(auth.email || '');
-        state.auth.name = String(auth.name || '');
-        state.auth.picture = String(auth.picture || '');
+        state.auth.username = String(auth.username || '');
+        state.auth.displayName = String(auth.displayName || auth.username || '');
         state.auth.role =
           auth.role === 'super_admin' || auth.role === 'admin' ? auth.role : 'none';
         state.auth.isPrimaryAgencyAdmin = Boolean(auth.isPrimaryAgencyAdmin);
+        state.auth.mustChangePassword = Boolean(auth.mustChangePassword);
+        state.auth.expiresAt = String(auth.expiresAt || '');
+      }
+
+      function clearTempPasswordBanner() {
+        if (tempPasswordCodeEl) tempPasswordCodeEl.textContent = '';
+        if (tempPasswordBoxEl) tempPasswordBoxEl.hidden = true;
+      }
+
+      function showTempPasswordBanner(targetUsername, tempPassword) {
+        if (!tempPasswordBoxEl || !tempPasswordCodeEl || !tempPassword) return;
+        tempPasswordTitleEl.textContent =
+          'รหัสผ่านชั่วคราวสำหรับ ' + (targetUsername || '-') + ' (แสดงเพียงครั้งเดียวเท่านั้น)';
+        tempPasswordCodeEl.textContent = String(tempPassword);
+        tempPasswordBoxEl.hidden = false;
       }
 
       function clearAuthSession(reloadPublic) {
-        state.auth.idToken = '';
+        state.auth.sessionToken = '';
         state.auth.authenticated = false;
-        state.auth.email = '';
-        state.auth.name = '';
-        state.auth.picture = '';
+        state.auth.username = '';
+        state.auth.displayName = '';
         state.auth.role = 'none';
         state.auth.isPrimaryAgencyAdmin = false;
-        state.admins = [];
+        state.auth.mustChangePassword = false;
+        state.auth.expiresAt = '';
+        state.users = [];
         state.auditLogs = [];
         state.showHidden = false;
         toggleShowHiddenEl.checked = false;
+        clearTempPasswordBanner();
 
-        ['link-modal', 'groups-modal', 'trash-modal', 'history-modal', 'admins-modal', 'confirm-modal'].forEach(
-          function (id) {
-            closeModal(id);
-          }
-        );
-
-        if (window.google && window.google.accounts && window.google.accounts.id) {
-          try {
-            window.google.accounts.id.disableAutoSelect();
-          } catch (_) {}
-        }
+        [
+          'link-modal',
+          'groups-modal',
+          'trash-modal',
+          'history-modal',
+          'admins-modal',
+          'confirm-modal',
+          'change-password-modal',
+        ].forEach(function (id) {
+          closeModal(id, true);
+        });
 
         renderAll();
         if (reloadPublic && state.connectedBackend) {
@@ -2782,7 +3227,7 @@
         if (Array.isArray(data.topics)) state.topics = data.topics;
         if (Array.isArray(data.orgs)) state.orgs = data.orgs;
         if (Array.isArray(data.auditLogs)) state.auditLogs = data.auditLogs;
-        if (Array.isArray(data.admins)) state.admins = data.admins;
+        if (Array.isArray(data.users)) state.users = data.users;
         if (data.lastUpdated) state.lastUpdated = data.lastUpdated;
       }
 
@@ -2797,6 +3242,32 @@
         }
       }
 
+      function applySetupStatus(setupStatus) {
+        if (!setupStatus || typeof setupStatus !== 'object') return;
+        state.setupStatus = {
+          firstTimeSetupOpen: Boolean(setupStatus.firstTimeSetupOpen),
+          activationCodeIssued: Boolean(setupStatus.activationCodeIssued),
+          primaryUsername: String(setupStatus.primaryUsername || 'digitalhealthnayok@gmail.com'),
+        };
+        if (ftsUsernameEl) {
+          ftsUsernameEl.value = state.setupStatus.primaryUsername;
+        }
+        if (ftsCodeMissingNoticeEl) {
+          ftsCodeMissingNoticeEl.hidden = Boolean(state.setupStatus.activationCodeIssued);
+        }
+      }
+
+      function validatePasswordPolicyClient(pwd) {
+        const p = String(pwd || '');
+        if (p.length < 12 || p.length > 128) {
+          return 'รหัสผ่านต้องมีความยาวอย่างน้อย 12 ตัวอักษร (ไม่เกิน 128 ตัวอักษร)';
+        }
+        if (!/[A-Z]/.test(p) || !/[a-z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9\s]/.test(p)) {
+          return 'รหัสผ่านต้องประกอบด้วยตัวอักษรพิมพ์ใหญ่ (A-Z), พิมพ์เล็ก (a-z), ตัวเลข (0-9) และอักขระพิเศษ (เช่น !@#$%) อย่างน้อยอย่างละ 1 ตัว';
+        }
+        return '';
+      }
+
       async function loadFromBackend() {
         if (!state.connectedBackend) return;
         try {
@@ -2807,6 +3278,9 @@
           const json = await parseBackendJson(resp);
           if (!json.ok) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
 
+          if (json.setupStatus) {
+            applySetupStatus(json.setupStatus);
+          }
           if (json.data && Array.isArray(json.data.links) && json.data.links.length > 0) {
             applyServerData(json.data);
             renderAll();
@@ -2816,159 +3290,236 @@
         }
       }
 
-      async function verifySessionWithBackend(idToken) {
-        if (!state.connectedBackend) {
-          showToast('ยังไม่ได้เชื่อมต่อ Backend URL (APPS_SCRIPT_API_URL)', true);
-          return false;
+      async function maybeBootstrapSeedData(serverData) {
+        if (!serverData) return;
+        const isEmptySheet =
+          (!serverData.links || serverData.links.length === 0) &&
+          (!serverData.topics || serverData.topics.length === 0);
+        if (isEmptySheet && isSuperAdmin()) {
+          await sendMutation(
+            {
+              action: 'bootstrap_seed',
+              topics: SEED_TOPICS,
+              orgs: SEED_ORGS,
+              links: SEED_LINKS,
+            },
+            true
+          );
+        } else if (!isEmptySheet) {
+          applyServerData(serverData);
         }
-        state.auth.idToken = String(idToken || '').trim();
-        if (!state.auth.idToken) return false;
+      }
 
+      async function handleFirstTimeSetupSubmit(e) {
+        e.preventDefault();
+        ftsErrorEl.hidden = true;
+        authModalStatusEl.hidden = true;
+
+        if (!state.connectedBackend) {
+          ftsErrorEl.textContent = 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL สำหรับเชื่อมต่อ Backend';
+          ftsErrorEl.hidden = false;
+          return;
+        }
+
+        const username = String(ftsUsernameEl.value || state.setupStatus.primaryUsername || '').trim().toLowerCase();
+        const activationCode = String(ftsActivationCodeEl.value || '').trim();
+        const newPassword = String(ftsPasswordEl.value || '');
+        const confirmPassword = String(ftsConfirmEl.value || '');
+
+        if (!activationCode) {
+          ftsErrorEl.textContent = 'กรุณากรอกรหัสเปิดใช้งานแบบใช้ครั้งเดียวจาก Backend';
+          ftsErrorEl.hidden = false;
+          ftsActivationCodeEl.focus();
+          return;
+        }
+
+        const pwdErr = validatePasswordPolicyClient(newPassword);
+        if (pwdErr) {
+          ftsErrorEl.textContent = pwdErr;
+          ftsErrorEl.hidden = false;
+          ftsPasswordEl.focus();
+          return;
+        }
+
+        if (newPassword !== confirmPassword) {
+          ftsErrorEl.textContent = 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน';
+          ftsErrorEl.hidden = false;
+          ftsConfirmEl.focus();
+          return;
+        }
+
+        btnFtsSubmitEl.disabled = true;
         authModalStatusEl.hidden = false;
-        authModalStatusEl.textContent = 'กำลังตรวจสอบ Google ID Token และสิทธิ์ผู้ดูแลกับ Backend...';
+        authModalStatusEl.textContent = 'กำลังตรวจสอบรหัสเปิดใช้งานและตั้งรหัสผ่านครั้งแรกกับ Backend...';
 
         try {
           const resp = await fetch(APPS_SCRIPT_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'auth_me',
-              idToken: state.auth.idToken,
+              action: 'complete_first_time_setup',
+              username: username,
+              activationCode: activationCode,
+              newPassword: newPassword,
+              confirmPassword: confirmPassword,
               clientToken: state.clientToken,
             }),
             redirect: 'follow',
           });
           const json = await parseBackendJson(resp);
+
+          if (json.setupStatus) {
+            applySetupStatus(json.setupStatus);
+          }
+
           if (!json.ok) {
-            clearAuthSession(false);
-            authModalStatusEl.hidden = false;
-            authModalStatusEl.textContent = json.error || 'ไม่สามารถยืนยันตัวตนได้';
-            showToast(json.error || 'ไม่สามารถยืนยันตัวตนได้', true);
-            return false;
-          }
-
-          applyServerAuth(json.auth);
-          if (json.data) {
-            const isEmptySheet =
-              (!json.data.links || json.data.links.length === 0) &&
-              (!json.data.topics || json.data.topics.length === 0);
-
-            if (isEmptySheet && state.auth.role === 'super_admin') {
-              await sendMutation(
-                {
-                  action: 'bootstrap_seed',
-                  topics: SEED_TOPICS,
-                  orgs: SEED_ORGS,
-                  links: SEED_LINKS,
-                },
-                true
-              );
-            } else if (!isEmptySheet) {
-              applyServerData(json.data);
-            }
-          }
-
-          renderAll();
-
-          if (state.auth.role === 'super_admin' || state.auth.role === 'admin') {
             authModalStatusEl.hidden = true;
-            closeModal('auth-modal');
-            showToast('เข้าสู่ระบบสำเร็จ: ' + state.auth.email + ' (' + roleDisplayLabel(state.auth.role) + ')');
-          } else {
-            authModalStatusEl.hidden = false;
-            authModalStatusEl.textContent =
-              'เข้าสู่ระบบด้วย ' +
-              state.auth.email +
-              ' แล้ว แต่บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ กรุณาติดต่อ Super Admin (digitalhealthnayok@gmail.com)';
-            showToast('บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลระบบ', true);
-          }
-          return true;
-        } catch (err) {
-          clearAuthSession(false);
-          authModalStatusEl.hidden = false;
-          authModalStatusEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend เพื่อตรวจสอบสิทธิ์ได้: ' + err.message;
-          showToast('ไม่สามารถตรวจสอบสิทธิ์กับ Backend ได้', true);
-          return false;
-        }
-      }
-
-      function handleGoogleCredentialResponse(response) {
-        if (!response || !response.credential) {
-          showToast('ไม่ได้รับ Google ID Token จาก Google Sign-In', true);
-          return;
-        }
-        verifySessionWithBackend(response.credential);
-      }
-
-      let gsiRetryTimer = null;
-
-      function initGsiClientIfReady() {
-        if (state.gsiInitialized || !state.configuredGoogleAuth) return state.gsiInitialized;
-        if (window.google && window.google.accounts && window.google.accounts.id) {
-          window.google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: handleGoogleCredentialResponse,
-            auto_select: false,
-            cancel_on_tap_outside: true,
-          });
-          state.gsiInitialized = true;
-        }
-        return state.gsiInitialized;
-      }
-
-      function renderGoogleSignInButton(retryCount) {
-        const attempt = typeof retryCount === 'number' ? retryCount : 0;
-        if (gsiRetryTimer) {
-          clearTimeout(gsiRetryTimer);
-          gsiRetryTimer = null;
-        }
-        authModalStatusEl.hidden = true;
-        const modalLogoutBtn = document.getElementById('btn-auth-modal-logout');
-        if (modalLogoutBtn) {
-          modalLogoutBtn.hidden = !(state.auth.authenticated && !canEditLinks());
-        }
-
-        if (!state.connectedBackend || !state.configuredGoogleAuth) {
-          gsiContainerEl.hidden = true;
-          authModalSetupEl.hidden = false;
-          authModalSetupEl.textContent =
-            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL และ GOOGLE_CLIENT_ID ในไฟล์ index.html (หรือ GitHub Repository Variables) และ Script Properties ใน Google Apps Script — ระบบไม่อนุญาตให้แก้ไขข้อมูลหรือยืนยันสิทธิ์เฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเปิดใช้งาน Sign in with Google และ RBAC อย่างสมบูรณ์';
-          return;
-        }
-
-        authModalSetupEl.hidden = true;
-        gsiContainerEl.hidden = false;
-        googleSignInBtnWrapEl.textContent = '';
-
-        if (!initGsiClientIfReady()) {
-          const waitMsg = document.createElement('p');
-          waitMsg.className = 'form-hint';
-          waitMsg.style.margin = '0';
-          if (attempt < 24) {
-            waitMsg.textContent = 'กำลังโหลดบริการ Sign in with Google กรุณารอสักครู่...';
-            googleSignInBtnWrapEl.appendChild(waitMsg);
-            const authModalEl = document.getElementById('auth-modal');
-            if (authModalEl && !authModalEl.hidden) {
-              gsiRetryTimer = setTimeout(function () {
-                renderGoogleSignInButton(attempt + 1);
-              }, 250);
+            if (json.code === 'FIRST_TIME_SETUP_CLOSED') {
+              setAuthModalMode('login');
+              loginErrorEl.textContent = json.error || 'การตั้งรหัสผ่านครั้งแรกถูกปิดถาวรแล้ว กรุณาเข้าสู่ระบบปกติ';
+              loginErrorEl.hidden = false;
+              return;
             }
-          } else {
-            waitMsg.textContent =
-              'ไม่สามารถโหลดสคริปต์ Sign in with Google (accounts.google.com) ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตหรือปิดตัวบล็อกสคริปต์แล้วลองใหม่';
-            googleSignInBtnWrapEl.appendChild(waitMsg);
+            ftsErrorEl.textContent = json.error || 'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ';
+            ftsErrorEl.hidden = false;
+            return;
           }
+
+          state.auth.sessionToken = String(json.sessionToken || '').trim();
+          applyServerAuth(json.auth);
+          applySetupStatus(json.setupStatus || { firstTimeSetupOpen: false, activationCodeIssued: false });
+          ftsActivationCodeEl.value = '';
+          ftsPasswordEl.value = '';
+          ftsConfirmEl.value = '';
+          resetPasswordVisibilities(document.getElementById('auth-modal'));
+          authModalStatusEl.hidden = true;
+          closeModal('auth-modal', true);
+
+          if (json.data) {
+            await maybeBootstrapSeedData(json.data);
+          }
+          renderAll();
+          showToast(json.message || 'ตั้งรหัสผ่านครั้งแรกสำเร็จ ระบบปิดหน้าตั้งค่าครั้งแรกถาวรแล้ว');
+        } catch (err) {
+          authModalStatusEl.hidden = true;
+          ftsErrorEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend ได้: ' + err.message;
+          ftsErrorEl.hidden = false;
+        } finally {
+          btnFtsSubmitEl.disabled = false;
+        }
+      }
+
+      async function handleLoginSubmit(e) {
+        e.preventDefault();
+        loginErrorEl.hidden = true;
+        authModalStatusEl.hidden = true;
+
+        if (!state.connectedBackend) {
+          loginErrorEl.textContent = 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL สำหรับเชื่อมต่อ Backend';
+          loginErrorEl.hidden = false;
           return;
         }
 
-        window.google.accounts.id.renderButton(googleSignInBtnWrapEl, {
-          theme: 'outline',
-          size: 'large',
-          shape: 'rectangular',
-          text: 'signin_with',
-          locale: 'th',
-          width: 280,
-        });
+        const username = String(loginUsernameEl.value || '').trim().toLowerCase();
+        const password = String(loginPasswordEl.value || '');
+
+        if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(username)) {
+          loginErrorEl.textContent = 'กรุณาระบุชื่อผู้ใช้งาน (Email) ที่ถูกต้อง';
+          loginErrorEl.hidden = false;
+          return;
+        }
+        if (!password) {
+          loginErrorEl.textContent = 'กรุณาระบุรหัสผ่าน';
+          loginErrorEl.hidden = false;
+          return;
+        }
+
+        btnLoginSubmitEl.disabled = true;
+        authModalStatusEl.hidden = false;
+        authModalStatusEl.textContent = 'กำลังตรวจสอบชื่อผู้ใช้งานและรหัสผ่านกับ Backend...';
+
+        try {
+          const resp = await fetch(APPS_SCRIPT_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'login',
+              username: username,
+              password: password,
+              clientToken: state.clientToken,
+            }),
+            redirect: 'follow',
+          });
+          const json = await parseBackendJson(resp);
+
+          if (json.setupStatus) {
+            applySetupStatus(json.setupStatus);
+          }
+
+          if (!json.ok) {
+            authModalStatusEl.hidden = true;
+            if (json.code === 'FIRST_TIME_SETUP_REQUIRED' && state.setupStatus.firstTimeSetupOpen) {
+              setAuthModalMode('setup');
+              ftsErrorEl.textContent = json.error || 'กรุณาตั้งรหัสผ่านครั้งแรกก่อนเข้าสู่ระบบ';
+              ftsErrorEl.hidden = false;
+              loginPasswordEl.value = '';
+              return;
+            }
+            loginErrorEl.textContent = json.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+            loginErrorEl.hidden = false;
+            loginPasswordEl.value = '';
+            loginPasswordEl.focus();
+            return;
+          }
+
+          state.auth.sessionToken = String(json.sessionToken || '').trim();
+          applyServerAuth(json.auth);
+          loginPasswordEl.value = '';
+          resetPasswordVisibilities(document.getElementById('auth-modal'));
+          authModalStatusEl.hidden = true;
+          closeModal('auth-modal', true);
+
+          if (state.auth.mustChangePassword) {
+            renderAll();
+            openChangePasswordModal(true);
+            showToast('กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ');
+            return;
+          }
+
+          if (json.data) {
+            await maybeBootstrapSeedData(json.data);
+          }
+          renderAll();
+          showToast('เข้าสู่ระบบสำเร็จ: ' + state.auth.username + ' (' + roleDisplayLabel(state.auth.role) + ')');
+        } catch (err) {
+          authModalStatusEl.hidden = true;
+          loginErrorEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend ได้: ' + err.message;
+          loginErrorEl.hidden = false;
+        } finally {
+          btnLoginSubmitEl.disabled = false;
+        }
+      }
+
+      async function performLogout() {
+        const token = state.auth.sessionToken;
+        clearAuthSession(true);
+        showToast('ออกจากระบบผู้ดูแลแล้ว');
+        if (token && state.connectedBackend) {
+          try {
+            await fetch(APPS_SCRIPT_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'logout',
+                sessionToken: token,
+                clientToken: state.clientToken,
+              }),
+              redirect: 'follow',
+            });
+          } catch (_) {
+            // Best-effort backend session revocation
+          }
+        }
       }
 
       async function sendMutation(payload, bypassCooldown) {
@@ -2976,9 +3527,18 @@
           showToast('ยังไม่ได้เชื่อมต่อ Backend สำหรับตรวจสอบสิทธิ์และบันทึกข้อมูล', true);
           return false;
         }
-        if (!state.auth.idToken || !canEditLinks()) {
-          showToast('กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแลที่ได้รับสิทธิ์ก่อนดำเนินการ', true);
+        if (!state.auth.sessionToken || !state.auth.authenticated) {
+          showToast('กรุณาเข้าสู่ระบบผู้ดูแลก่อนดำเนินการ', true);
           openAuthModal();
+          return false;
+        }
+        if (state.auth.mustChangePassword && payload.action !== 'change_password') {
+          showToast('กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนดำเนินการอื่นในระบบ', true);
+          openChangePasswordModal(true);
+          return false;
+        }
+        if (!canEditLinks() && payload.action !== 'change_password') {
+          showToast('บัญชีนี้ไม่มีสิทธิ์ดำเนินการ', true);
           return false;
         }
 
@@ -2994,7 +3554,7 @@
 
         try {
           const body = Object.assign({}, payload, {
-            idToken: state.auth.idToken,
+            sessionToken: state.auth.sessionToken,
             clientToken: state.clientToken,
             honeypot: linkHpEl ? linkHpEl.value : '',
           });
@@ -3006,12 +3566,18 @@
           });
           const json = await parseBackendJson(resp);
 
+          if (json.sessionToken) {
+            state.auth.sessionToken = String(json.sessionToken).trim();
+          }
           if (json.auth) {
             applyServerAuth(json.auth);
           }
 
           if (!json.ok) {
-            if (json.status === 401) {
+            if (json.code === 'MUST_CHANGE_PASSWORD') {
+              renderAll();
+              openChangePasswordModal(true);
+            } else if (json.status === 401) {
               clearAuthSession(true);
             } else if (json.status === 403 && !canEditLinks()) {
               clearAuthSession(true);
@@ -3023,6 +3589,9 @@
 
           applyServerData(json.data);
           renderAll();
+          if (json.temporaryPassword) {
+            showTempPasswordBanner(json.targetUsername || payload.username || '', json.temporaryPassword);
+          }
           if (json.message) showToast(json.message);
           return true;
         } catch (err) {
@@ -3272,13 +3841,18 @@
 
         btnOpenAuthEl.hidden = signedIn;
         authUserChipEl.hidden = !signedIn;
+        btnOpenChangePasswordEl.hidden = !signedIn;
         btnAuthLogoutEl.hidden = !signedIn;
 
         if (signedIn) {
-          authUserEmailEl.textContent = state.auth.email;
-          authUserEmailEl.title = state.auth.email;
-          authUserRoleEl.textContent = roleDisplayLabel(state.auth.role);
-          authUserRoleEl.classList.toggle('is-none', state.auth.role === 'none');
+          authUserEmailEl.textContent = state.auth.username;
+          authUserEmailEl.title = state.auth.displayName
+            ? state.auth.displayName + ' (' + state.auth.username + ')'
+            : state.auth.username;
+          authUserRoleEl.textContent = state.auth.mustChangePassword
+            ? 'ต้องเปลี่ยนรหัสผ่าน'
+            : roleDisplayLabel(state.auth.role);
+          authUserRoleEl.classList.toggle('is-none', state.auth.role === 'none' || state.auth.mustChangePassword);
         }
 
         btnAddLinkEl.hidden = !canEdit;
@@ -3293,11 +3867,6 @@
         const quickOrgRow = document.getElementById('quick-org-row');
         if (quickTopicRow) quickTopicRow.hidden = !superAdmin;
         if (quickOrgRow) quickOrgRow.hidden = !superAdmin;
-
-        const modalLogoutBtn = document.getElementById('btn-auth-modal-logout');
-        if (modalLogoutBtn) {
-          modalLogoutBtn.hidden = !(signedIn && !canEdit);
-        }
 
         if (!canEdit && state.showHidden) {
           state.showHidden = false;
@@ -3427,10 +3996,16 @@
         document.body.classList.add('modal-open');
       }
 
-      function closeModal(id) {
+      function closeModal(id, force) {
+        if (!force && id === 'change-password-modal' && state.auth.mustChangePassword) {
+          return;
+        }
         const el = document.getElementById(id);
         if (!el) return;
         el.hidden = true;
+        if (id === 'admins-modal') {
+          clearTempPasswordBanner();
+        }
         const anyOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(function (m) {
           return !m.hidden;
         });
@@ -3511,7 +4086,7 @@
         linkHpEl.value = '';
         quickTopicInputEl.value = '';
         quickOrgInputEl.value = '';
-        linkActorEl.value = state.auth.email || '';
+        linkActorEl.value = state.auth.username || '';
 
         if (editItem) {
           linkModalTitleEl.textContent = 'แก้ไขลิงก์ระบบงาน';
@@ -4006,60 +4581,260 @@
       });
 
       /* =========================================================================
-       * Modal 6 & 7: Authentication & Admin Management (Super Admin Only)
+       * Modal 6, 7 & 8: First-Time Setup, Login, User Management & Change Password
        * ======================================================================= */
 
+      function createEyeSvg(isVisible) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+
+        if (isVisible) {
+          const p1 = document.createElementNS(ns, 'path');
+          p1.setAttribute('d', 'M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94');
+          const p2 = document.createElementNS(ns, 'path');
+          p2.setAttribute('d', 'M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.77 21.77 0 0 1-2.16 3.19');
+          const p3 = document.createElementNS(ns, 'path');
+          p3.setAttribute('d', 'M14.12 14.12a3 3 0 1 1-4.24-4.24');
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', '1');
+          line.setAttribute('y1', '1');
+          line.setAttribute('x2', '23');
+          line.setAttribute('y2', '23');
+          svg.appendChild(p1);
+          svg.appendChild(p2);
+          svg.appendChild(p3);
+          svg.appendChild(line);
+        } else {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z');
+          const circle = document.createElementNS(ns, 'circle');
+          circle.setAttribute('cx', '12');
+          circle.setAttribute('cy', '12');
+          circle.setAttribute('r', '3');
+          svg.appendChild(path);
+          svg.appendChild(circle);
+        }
+        return svg;
+      }
+
+      function setPasswordToggleVisual(btn, inputEl, visible) {
+        if (!btn || !inputEl) return;
+        inputEl.type = visible ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        btn.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+        btn.setAttribute('title', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
+        btn.textContent = '';
+        btn.appendChild(createEyeSvg(visible));
+      }
+
+      function initPasswordVisibilityToggles() {
+        document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+          const targetId = btn.getAttribute('data-toggle-password');
+          const inputEl = document.getElementById(targetId);
+          if (!inputEl) return;
+          setPasswordToggleVisual(btn, inputEl, false);
+          btn.addEventListener('click', function () {
+            const nextVisible = inputEl.type === 'password';
+            setPasswordToggleVisual(btn, inputEl, nextVisible);
+            inputEl.focus();
+          });
+        });
+      }
+
+      function resetPasswordVisibilities(scopeEl) {
+        const root = scopeEl || document;
+        root.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+          const targetId = btn.getAttribute('data-toggle-password');
+          const inputEl = document.getElementById(targetId);
+          if (inputEl) setPasswordToggleVisual(btn, inputEl, false);
+        });
+      }
+
+      function setAuthModalMode(mode) {
+        const allowSetup = Boolean(state.connectedBackend && state.setupStatus.firstTimeSetupOpen);
+        const resolvedMode = allowSetup && mode === 'setup' ? 'setup' : 'login';
+        state.authModalMode = resolvedMode;
+
+        authModeTabsEl.hidden = !allowSetup;
+        tabFirstTimeSetupEl.classList.toggle('is-active', resolvedMode === 'setup');
+        tabLoginEl.classList.toggle('is-active', resolvedMode === 'login');
+
+        firstTimeSetupFormEl.hidden = resolvedMode !== 'setup';
+        loginFormEl.hidden = resolvedMode !== 'login';
+        btnFtsSubmitEl.hidden = resolvedMode !== 'setup';
+        btnLoginSubmitEl.hidden = resolvedMode !== 'login';
+
+        authModalTitleEl.textContent =
+          resolvedMode === 'setup' ? 'ตั้งรหัสผ่านครั้งแรก (First-Time Setup)' : 'เข้าสู่ระบบผู้ดูแลระบบ';
+
+        if (resolvedMode === 'setup') {
+          ftsUsernameEl.value = state.setupStatus.primaryUsername || 'digitalhealthnayok@gmail.com';
+          ftsCodeMissingNoticeEl.hidden = Boolean(state.setupStatus.activationCodeIssued);
+        }
+      }
+
       function openAuthModal() {
-        renderGoogleSignInButton();
+        loginErrorEl.hidden = true;
+        ftsErrorEl.hidden = true;
+        authModalStatusEl.hidden = true;
+        loginPasswordEl.value = '';
+        ftsActivationCodeEl.value = '';
+        ftsPasswordEl.value = '';
+        ftsConfirmEl.value = '';
+        resetPasswordVisibilities(document.getElementById('auth-modal'));
+
+        if (!state.connectedBackend) {
+          authModeTabsEl.hidden = true;
+          firstTimeSetupFormEl.hidden = true;
+          loginFormEl.hidden = false;
+          loginFieldsWrapEl.hidden = true;
+          btnFtsSubmitEl.hidden = true;
+          btnLoginSubmitEl.hidden = false;
+          btnLoginSubmitEl.disabled = true;
+          authModalTitleEl.textContent = 'เข้าสู่ระบบผู้ดูแลระบบ';
+          authModalSetupEl.hidden = false;
+          authModalSetupEl.textContent =
+            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL ในไฟล์ index.html (หรือ GitHub Repository Variables) — ระบบไม่อนุญาตให้ยืนยันตัวตนหรือแก้ไขข้อมูลเฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเชื่อมต่อฐานข้อมูลกลางและระบบเข้าสู่ระบบ';
+        } else {
+          authModalSetupEl.hidden = true;
+          loginFieldsWrapEl.hidden = false;
+          btnLoginSubmitEl.disabled = false;
+          btnFtsSubmitEl.disabled = false;
+          setAuthModalMode(state.setupStatus.firstTimeSetupOpen ? 'setup' : 'login');
+        }
+
         openModal('auth-modal');
+        if (state.connectedBackend) {
+          if (state.authModalMode === 'setup') {
+            ftsActivationCodeEl.focus();
+          } else {
+            loginUsernameEl.focus();
+          }
+        }
+      }
+
+      function openChangePasswordModal(mandatory) {
+        const isForced = Boolean(mandatory || state.auth.mustChangePassword);
+        cpErrorEl.hidden = true;
+        cpCurrentEl.value = '';
+        cpNewEl.value = '';
+        cpConfirmEl.value = '';
+        resetPasswordVisibilities(document.getElementById('change-password-modal'));
+        cpMandatoryNoticeEl.hidden = !isForced;
+        btnCloseChangePasswordEl.hidden = isForced;
+        btnCpCancelEl.hidden = isForced;
+        btnCpLogoutEl.hidden = !isForced;
+        openModal('change-password-modal');
+        cpCurrentEl.focus();
+      }
+
+      changePasswordFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        cpErrorEl.hidden = true;
+
+        const currentPassword = String(cpCurrentEl.value || '');
+        const newPassword = String(cpNewEl.value || '');
+        const confirmPassword = String(cpConfirmEl.value || '');
+
+        if (!currentPassword) {
+          cpErrorEl.textContent = 'กรุณาระบุรหัสผ่านปัจจุบัน';
+          cpErrorEl.hidden = false;
+          return;
+        }
+        const pwdErr = validatePasswordPolicyClient(newPassword);
+        if (pwdErr) {
+          cpErrorEl.textContent = pwdErr;
+          cpErrorEl.hidden = false;
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          cpErrorEl.textContent = 'ยืนยันรหัสผ่านใหม่ไม่ตรงกัน';
+          cpErrorEl.hidden = false;
+          return;
+        }
+        if (newPassword === currentPassword) {
+          cpErrorEl.textContent = 'รหัสผ่านใหม่ต้องแตกต่างจากรหัสผ่านเดิม';
+          cpErrorEl.hidden = false;
+          return;
+        }
+
+        btnCpSubmitEl.disabled = true;
+        const ok = await sendMutation(
+          {
+            action: 'change_password',
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          },
+          true
+        );
+        btnCpSubmitEl.disabled = false;
+
+        if (ok) {
+          cpCurrentEl.value = '';
+          cpNewEl.value = '';
+          cpConfirmEl.value = '';
+          resetPasswordVisibilities(document.getElementById('change-password-modal'));
+          closeModal('change-password-modal', true);
+          await maybeBootstrapSeedData({ links: state.links, topics: state.topics });
+          renderAll();
+        }
+      });
+
+      function statusBadgeInfo(status) {
+        if (status === 'Active') return { cls: 'is-active', label: 'ใช้งานปกติ (Active)' };
+        if (status === 'Suspended') return { cls: 'is-suspended', label: 'ระงับชั่วคราว (Suspended)' };
+        return { cls: 'is-revoked', label: 'เพิกถอนสิทธิ์ (Revoked)' };
       }
 
       function renderAdminsList() {
         adminsListEl.textContent = '';
 
-        const roleSelectEl = document.getElementById('admin-role-select');
-        if (roleSelectEl) {
-          roleSelectEl.hidden = !state.auth.isPrimaryAgencyAdmin;
-          if (!state.auth.isPrimaryAgencyAdmin) roleSelectEl.value = 'admin';
-        }
-
-        if (!state.admins || state.admins.length === 0) {
+        if (!state.users || state.users.length === 0) {
           const li = document.createElement('li');
           li.className = 'manage-row';
-          li.textContent = 'ยังไม่มีรายชื่อผู้ดูแลระบบ';
+          li.textContent = 'ยังไม่มีรายชื่อผู้ใช้งานในระบบ';
           adminsListEl.appendChild(li);
           return;
         }
 
-        state.admins.forEach(function (adm) {
+        state.users.forEach(function (usr) {
           const li = document.createElement('li');
-          li.className = 'manage-row';
+          li.className = 'manage-row user-manage-row';
 
           const info = document.createElement('div');
           info.className = 'manage-row-info';
 
           const title = document.createElement('div');
           title.className = 'manage-row-title';
-          title.textContent = adm.email;
+          title.textContent = usr.username;
 
           const roleBadge = document.createElement('span');
-          roleBadge.className = 'admin-role-badge' + (adm.role === 'super_admin' ? ' is-super' : '');
-          roleBadge.textContent = adm.isPrimary
+          roleBadge.className = 'admin-role-badge' + (usr.role === 'super_admin' ? ' is-super' : '');
+          roleBadge.textContent = usr.isPrimary
             ? 'Super Admin (หลักหน่วยงาน)'
-            : adm.role === 'super_admin'
+            : usr.role === 'super_admin'
               ? 'Super Admin'
               : 'Admin';
           title.appendChild(roleBadge);
 
           const meta = document.createElement('div');
           meta.className = 'manage-row-meta';
-          const statusText = adm.status === 'Active' ? 'Active' : 'Revoked';
-          const parts = [
-            'วันที่ได้รับสิทธิ์: ' + formatThaiDateTime(adm.grantedAt),
-            'ผู้อนุมัติ: ' + (adm.grantedBy || 'system'),
-          ];
-          if (statusText === 'Revoked' && adm.revokedAt) {
-            parts.push('เพิกถอนเมื่อ: ' + formatThaiDateTime(adm.revokedAt));
+          const parts = [];
+          if (usr.displayName && usr.displayName !== usr.username) {
+            parts.push(usr.displayName);
+          }
+          parts.push('สร้างเมื่อ: ' + formatThaiDateTime(usr.createdAt));
+          if (usr.lastLoginAt) {
+            parts.push('เข้าสู่ระบบล่าสุด: ' + formatThaiDateTime(usr.lastLoginAt));
+          }
+          if (usr.mustChangePassword) {
+            parts.push('รอเปลี่ยนรหัสผ่านครั้งแรก');
           }
           meta.textContent = parts.join(' · ');
 
@@ -4069,15 +4844,17 @@
           const actions = document.createElement('div');
           actions.className = 'manage-row-actions';
 
+          const st = statusBadgeInfo(usr.status);
           const statusBadge = document.createElement('span');
-          statusBadge.className = 'admin-status-badge ' + (adm.status === 'Active' ? 'is-active' : 'is-revoked');
-          statusBadge.textContent = statusText;
+          statusBadge.className = 'admin-status-badge ' + st.cls;
+          statusBadge.textContent = st.label;
           actions.appendChild(statusBadge);
 
-          const isTargetSuper = adm.role === 'super_admin';
-          const canManageThisRow = !adm.isPrimary && (!isTargetSuper || state.auth.isPrimaryAgencyAdmin);
+          const isTargetSuper = usr.role === 'super_admin';
+          const isSelf = usr.username === state.auth.username;
+          const canManageThisRow = !usr.isPrimary && (!isTargetSuper || state.auth.isPrimaryAgencyAdmin);
 
-          if (adm.isPrimary) {
+          if (usr.isPrimary) {
             const lockedNote = document.createElement('span');
             lockedNote.className = 'admin-locked-note';
             lockedNote.textContent = 'บัญชีหลักหน่วยงาน (ถาวร)';
@@ -4087,30 +4864,81 @@
             protectedNote.className = 'admin-locked-note';
             protectedNote.textContent = 'คุ้มครองสิทธิ์ Super Admin';
             actions.appendChild(protectedNote);
-          } else if (adm.status === 'Active') {
-            const revokeBtn = document.createElement('button');
-            revokeBtn.type = 'button';
-            revokeBtn.className = 'btn btn-danger btn-sm';
-            revokeBtn.textContent = 'เพิกถอนสิทธิ์';
-            revokeBtn.addEventListener('click', function () {
-              const targetLabel = isTargetSuper ? 'Super Admin' : 'Admin';
-              openConfirmModal(
-                'ต้องการเพิกถอนสิทธิ์ ' + targetLabel + ' ของ "' + adm.email + '" ทันทีใช่หรือไม่?',
-                function () {
-                  sendMutation({ action: 'revoke_admin', email: adm.email });
-                }
-              );
-            });
-            actions.appendChild(revokeBtn);
           } else {
-            const regrantBtn = document.createElement('button');
-            regrantBtn.type = 'button';
-            regrantBtn.className = 'btn btn-secondary btn-sm';
-            regrantBtn.textContent = isTargetSuper ? 'คืนสิทธิ์ Super Admin' : 'คืนสิทธิ์ Admin';
-            regrantBtn.addEventListener('click', function () {
-              sendMutation({ action: 'grant_admin', email: adm.email, role: isTargetSuper ? 'super_admin' : 'admin' });
-            });
-            actions.appendChild(regrantBtn);
+            // Reset temporary password (for Active accounts)
+            if (usr.status === 'Active' && !isSelf) {
+              const resetBtn = document.createElement('button');
+              resetBtn.type = 'button';
+              resetBtn.className = 'btn btn-secondary btn-sm';
+              resetBtn.textContent = 'รีเซ็ตรหัสผ่าน';
+              resetBtn.addEventListener('click', function () {
+                openConfirmModal(
+                  'ต้องการรีเซ็ตรหัสผ่านชั่วคราวของ "' +
+                    usr.username +
+                    '" ใช่หรือไม่? (เซสชันเดิมทั้งหมดจะถูกยกเลิกทันที)',
+                  function () {
+                    sendMutation({ action: 'reset_user_password', username: usr.username });
+                  }
+                );
+              });
+              actions.appendChild(resetBtn);
+            }
+
+            // If any legacy non-primary super_admin exists in an older sheet, allow demoting to Admin
+            if (state.auth.isPrimaryAgencyAdmin && isTargetSuper && usr.status === 'Active' && !isSelf) {
+              const demoteBtn = document.createElement('button');
+              demoteBtn.type = 'button';
+              demoteBtn.className = 'btn btn-secondary btn-sm';
+              demoteBtn.textContent = 'ปรับเป็น Admin';
+              demoteBtn.addEventListener('click', function () {
+                openConfirmModal(
+                  'ต้องการปรับสิทธิ์ของ "' + usr.username + '" เป็น Admin ใช่หรือไม่?',
+                  function () {
+                    sendMutation({ action: 'update_user_role', username: usr.username, role: 'admin' });
+                  }
+                );
+              });
+              actions.appendChild(demoteBtn);
+            }
+
+            if (usr.status === 'Active' && !isSelf) {
+              const suspendBtn = document.createElement('button');
+              suspendBtn.type = 'button';
+              suspendBtn.className = 'btn btn-secondary btn-sm';
+              suspendBtn.textContent = 'ระงับบัญชี';
+              suspendBtn.addEventListener('click', function () {
+                openConfirmModal(
+                  'ต้องการระงับการใช้งานชั่วคราวของ "' + usr.username + '" ทันทีใช่หรือไม่?',
+                  function () {
+                    sendMutation({ action: 'suspend_user', username: usr.username });
+                  }
+                );
+              });
+              actions.appendChild(suspendBtn);
+
+              const revokeBtn = document.createElement('button');
+              revokeBtn.type = 'button';
+              revokeBtn.className = 'btn btn-danger btn-sm';
+              revokeBtn.textContent = 'เพิกถอนสิทธิ์';
+              revokeBtn.addEventListener('click', function () {
+                openConfirmModal(
+                  'ต้องการเพิกถอนสิทธิ์ผู้ดูแลของ "' + usr.username + '" ทันทีใช่หรือไม่?',
+                  function () {
+                    sendMutation({ action: 'revoke_user', username: usr.username });
+                  }
+                );
+              });
+              actions.appendChild(revokeBtn);
+            } else if (usr.status !== 'Active') {
+              const activateBtn = document.createElement('button');
+              activateBtn.type = 'button';
+              activateBtn.className = 'btn btn-secondary btn-sm';
+              activateBtn.textContent = 'เปิดใช้งานอีกครั้ง';
+              activateBtn.addEventListener('click', function () {
+                sendMutation({ action: 'activate_user', username: usr.username });
+              });
+              actions.appendChild(activateBtn);
+            }
           }
 
           li.appendChild(info);
@@ -4119,33 +4947,49 @@
         });
       }
 
-      adminGrantFormEl.addEventListener('submit', async function (e) {
+      userCreateFormEl.addEventListener('submit', async function (e) {
         e.preventDefault();
         adminFormErrorEl.hidden = true;
         if (!isSuperAdmin()) {
           showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
           return;
         }
-        const email = String(adminEmailInputEl.value || '').trim().toLowerCase();
-        if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)) {
-          adminFormErrorEl.textContent = 'กรุณาระบุอีเมล Gmail / Google ที่ถูกต้อง';
+        const username = String(adminEmailInputEl.value || '').trim().toLowerCase();
+        const displayName = sanitizeInputText(adminDisplayNameInputEl.value, 120);
+        if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(username)) {
+          adminFormErrorEl.textContent = 'กรุณาระบุชื่อผู้ใช้งาน (Email) ที่ถูกต้อง';
           adminFormErrorEl.hidden = false;
           return;
         }
-        const roleSelectEl = document.getElementById('admin-role-select');
-        const requestedRole =
-          state.auth.isPrimaryAgencyAdmin && roleSelectEl && roleSelectEl.value === 'super_admin'
-            ? 'super_admin'
-            : 'admin';
         btnGrantAdminEl.disabled = true;
-        const ok = await sendMutation({ action: 'grant_admin', email: email, role: requestedRole });
+        const ok = await sendMutation({
+          action: 'create_user',
+          username: username,
+          displayName: displayName || username,
+          role: 'admin',
+        });
         btnGrantAdminEl.disabled = false;
         if (ok) {
           adminEmailInputEl.value = '';
-          if (roleSelectEl) roleSelectEl.value = 'admin';
+          adminDisplayNameInputEl.value = '';
           renderAdminsList();
         }
       });
+
+      btnCopyTempPasswordEl.addEventListener('click', async function () {
+        const val = String(tempPasswordCodeEl.textContent || '').trim();
+        if (!val) return;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(val);
+            showToast('คัดลอกรหัสผ่านชั่วคราวแล้ว');
+            return;
+          }
+        } catch (_) {}
+        showToast('กรุณาเลือกข้อความรหัสผ่านและกด Ctrl+C / Cmd+C เพื่อคัดลอก');
+      });
+
+      btnDismissTempPasswordEl.addEventListener('click', clearTempPasswordBanner);
 
       /* =========================================================================
        * Top-Level Event Wiring
@@ -4182,26 +5026,29 @@
       });
 
       btnOpenAuthEl.addEventListener('click', openAuthModal);
+      firstTimeSetupFormEl.addEventListener('submit', handleFirstTimeSetupSubmit);
+      loginFormEl.addEventListener('submit', handleLoginSubmit);
+      tabFirstTimeSetupEl.addEventListener('click', function () {
+        ftsErrorEl.hidden = true;
+        loginErrorEl.hidden = true;
+        setAuthModalMode('setup');
+        ftsActivationCodeEl.focus();
+      });
+      tabLoginEl.addEventListener('click', function () {
+        ftsErrorEl.hidden = true;
+        loginErrorEl.hidden = true;
+        setAuthModalMode('login');
+        loginUsernameEl.focus();
+      });
+      initPasswordVisibilityToggles();
 
-      authUserChipEl.addEventListener('click', function () {
-        if (state.auth.authenticated && !canEditLinks()) {
-          openAuthModal();
-        }
+      btnOpenChangePasswordEl.addEventListener('click', function () {
+        if (!state.auth.authenticated) return openAuthModal();
+        openChangePasswordModal(state.auth.mustChangePassword);
       });
 
-      const btnAuthModalLogoutEl = document.getElementById('btn-auth-modal-logout');
-      if (btnAuthModalLogoutEl) {
-        btnAuthModalLogoutEl.addEventListener('click', function () {
-          clearAuthSession(false);
-          renderGoogleSignInButton();
-          showToast('ออกจากบัญชีเดิมแล้ว กรุณาเลือกบัญชี Gmail ที่ได้รับสิทธิ์');
-        });
-      }
-
-      btnAuthLogoutEl.addEventListener('click', function () {
-        clearAuthSession(true);
-        showToast('ออกจากระบบผู้ดูแลแล้ว');
-      });
+      btnCpLogoutEl.addEventListener('click', performLogout);
+      btnAuthLogoutEl.addEventListener('click', performLogout);
 
       btnAddLinkEl.addEventListener('click', function () {
         if (!canEditLinks()) return openAuthModal();
@@ -4223,9 +5070,10 @@
           showToast('สงวนสิทธิ์เฉพาะ Super Admin เท่านั้น', true);
           return;
         }
+        clearTempPasswordBanner();
         renderAdminsList();
         openModal('admins-modal');
-        await sendMutation({ action: 'list_admins' }, true);
+        await sendMutation({ action: 'list_users' }, true);
       });
 
       btnHistoryEl.addEventListener('click', async function () {
@@ -4286,11 +5134,6 @@
       backToTopEl.addEventListener('click', function () {
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-      });
-
-      // Pre-initialize Google Identity Services silently (no popup) so login button renders instantly
-      window.addEventListener('load', function () {
-        initGsiClientIfReady();
       });
 
       // Initial render + load live Google Sheets data if APPS_SCRIPT_API_URL is configured
