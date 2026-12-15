@@ -2048,7 +2048,7 @@
 
           <div id="gsi-container" class="gsi-wrap">
             <div id="google-signin-button-wrap"></div>
-            <p class="form-hint" style="margin: 0;">Super Admin หลัก: digitalhealthnayok@gmail.com และ Admin ที่ได้รับอนุมัติ</p>
+            <p class="form-hint" style="margin: 0;">Super Admin: digitalhealthnayok@gmail.com (บัญชีหลักหน่วยงาน), tithita.c.2022@gmail.com (ผู้พัฒนา) และ Admin ที่ได้รับอนุมัติ</p>
           </div>
         </div>
         <div class="modal-footer">
@@ -2072,12 +2072,12 @@
         </div>
         <div class="modal-body">
           <p class="form-hint" style="margin-top: 0;">
-            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Gmail ได้ทันที โดย Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
+            Super Admin สามารถเพิ่มหรือเพิกถอนสิทธิ์ Admin ด้วยบัญชี Gmail ได้ทันที โดยบัญชีหลักของหน่วยงาน (digitalhealthnayok@gmail.com) ถูกล็อกถาวรไม่สามารถลบหรือเพิกถอนได้ และบัญชีหลักสามารถปรับเปลี่ยนสิทธิ์ Super Admin ในอนาคตได้
           </p>
 
           <form id="admin-grant-form" class="form-grid" novalidate style="margin-bottom: 12px;">
             <div class="form-field is-full">
-              <label class="form-label" for="admin-email-input">อีเมลบัญชี Gmail ที่ต้องการเพิ่มสิทธิ์ Admin <span class="req">*</span></label>
+              <label class="form-label" for="admin-email-input">อีเมลบัญชี Gmail ที่ต้องการเพิ่มสิทธิ์ผู้ดูแล <span class="req">*</span></label>
               <div class="inline-add-row">
                 <input
                   type="email"
@@ -2088,7 +2088,11 @@
                   placeholder="example@gmail.com"
                   autocomplete="off"
                 />
-                <button type="submit" id="btn-grant-admin" class="btn btn-primary">เพิ่มสิทธิ์ Admin</button>
+                <select id="admin-role-select" class="form-select" style="width: auto; min-width: 140px;" aria-label="ระดับสิทธิ์" hidden>
+                  <option value="admin" selected>Admin</option>
+                  <option value="super_admin">Super Admin</option>
+                </select>
+                <button type="submit" id="btn-grant-admin" class="btn btn-primary">เพิ่มสิทธิ์</button>
               </div>
               <span class="form-error" id="admin-form-error" hidden></span>
             </div>
@@ -2476,6 +2480,7 @@
           name: '',
           picture: '',
           role: 'none', // 'super_admin' | 'admin' | 'none' — populated ONLY from Backend response
+          isPrimaryAgencyAdmin: false, // populated ONLY from Backend response
         },
       };
 
@@ -2737,6 +2742,7 @@
         state.auth.picture = String(auth.picture || '');
         state.auth.role =
           auth.role === 'super_admin' || auth.role === 'admin' ? auth.role : 'none';
+        state.auth.isPrimaryAgencyAdmin = Boolean(auth.isPrimaryAgencyAdmin);
       }
 
       function clearAuthSession(reloadPublic) {
@@ -2746,6 +2752,7 @@
         state.auth.name = '';
         state.auth.picture = '';
         state.auth.role = 'none';
+        state.auth.isPrimaryAgencyAdmin = false;
         state.admins = [];
         state.auditLogs = [];
         state.showHidden = false;
@@ -4010,6 +4017,12 @@
       function renderAdminsList() {
         adminsListEl.textContent = '';
 
+        const roleSelectEl = document.getElementById('admin-role-select');
+        if (roleSelectEl) {
+          roleSelectEl.hidden = !state.auth.isPrimaryAgencyAdmin;
+          if (!state.auth.isPrimaryAgencyAdmin) roleSelectEl.value = 'admin';
+        }
+
         if (!state.admins || state.admins.length === 0) {
           const li = document.createElement('li');
           li.className = 'manage-row';
@@ -4031,7 +4044,11 @@
 
           const roleBadge = document.createElement('span');
           roleBadge.className = 'admin-role-badge' + (adm.role === 'super_admin' ? ' is-super' : '');
-          roleBadge.textContent = adm.role === 'super_admin' ? 'Super Admin' : 'Admin';
+          roleBadge.textContent = adm.isPrimary
+            ? 'Super Admin (หลักหน่วยงาน)'
+            : adm.role === 'super_admin'
+              ? 'Super Admin'
+              : 'Admin';
           title.appendChild(roleBadge);
 
           const meta = document.createElement('div');
@@ -4057,19 +4074,28 @@
           statusBadge.textContent = statusText;
           actions.appendChild(statusBadge);
 
+          const isTargetSuper = adm.role === 'super_admin';
+          const canManageThisRow = !adm.isPrimary && (!isTargetSuper || state.auth.isPrimaryAgencyAdmin);
+
           if (adm.isPrimary) {
             const lockedNote = document.createElement('span');
             lockedNote.className = 'admin-locked-note';
-            lockedNote.textContent = 'สิทธิ์หลัก (ถาวร)';
+            lockedNote.textContent = 'บัญชีหลักหน่วยงาน (ถาวร)';
             actions.appendChild(lockedNote);
+          } else if (!canManageThisRow) {
+            const protectedNote = document.createElement('span');
+            protectedNote.className = 'admin-locked-note';
+            protectedNote.textContent = 'คุ้มครองสิทธิ์ Super Admin';
+            actions.appendChild(protectedNote);
           } else if (adm.status === 'Active') {
             const revokeBtn = document.createElement('button');
             revokeBtn.type = 'button';
             revokeBtn.className = 'btn btn-danger btn-sm';
             revokeBtn.textContent = 'เพิกถอนสิทธิ์';
             revokeBtn.addEventListener('click', function () {
+              const targetLabel = isTargetSuper ? 'Super Admin' : 'Admin';
               openConfirmModal(
-                'ต้องการเพิกถอนสิทธิ์ Admin ของ "' + adm.email + '" ทันทีใช่หรือไม่?',
+                'ต้องการเพิกถอนสิทธิ์ ' + targetLabel + ' ของ "' + adm.email + '" ทันทีใช่หรือไม่?',
                 function () {
                   sendMutation({ action: 'revoke_admin', email: adm.email });
                 }
@@ -4080,9 +4106,9 @@
             const regrantBtn = document.createElement('button');
             regrantBtn.type = 'button';
             regrantBtn.className = 'btn btn-secondary btn-sm';
-            regrantBtn.textContent = 'คืนสิทธิ์ Admin';
+            regrantBtn.textContent = isTargetSuper ? 'คืนสิทธิ์ Super Admin' : 'คืนสิทธิ์ Admin';
             regrantBtn.addEventListener('click', function () {
-              sendMutation({ action: 'grant_admin', email: adm.email });
+              sendMutation({ action: 'grant_admin', email: adm.email, role: isTargetSuper ? 'super_admin' : 'admin' });
             });
             actions.appendChild(regrantBtn);
           }
@@ -4102,15 +4128,21 @@
         }
         const email = String(adminEmailInputEl.value || '').trim().toLowerCase();
         if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)) {
-          adminFormErrorEl.textContent = 'กรุณาระบุอีเมล Google ที่ถูกต้อง';
+          adminFormErrorEl.textContent = 'กรุณาระบุอีเมล Gmail / Google ที่ถูกต้อง';
           adminFormErrorEl.hidden = false;
           return;
         }
+        const roleSelectEl = document.getElementById('admin-role-select');
+        const requestedRole =
+          state.auth.isPrimaryAgencyAdmin && roleSelectEl && roleSelectEl.value === 'super_admin'
+            ? 'super_admin'
+            : 'admin';
         btnGrantAdminEl.disabled = true;
-        const ok = await sendMutation({ action: 'grant_admin', email: email });
+        const ok = await sendMutation({ action: 'grant_admin', email: email, role: requestedRole });
         btnGrantAdminEl.disabled = false;
         if (ok) {
           adminEmailInputEl.value = '';
+          if (roleSelectEl) roleSelectEl.value = 'admin';
           renderAdminsList();
         }
       });

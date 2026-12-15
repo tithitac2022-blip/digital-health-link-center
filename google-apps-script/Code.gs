@@ -16,7 +16,9 @@
  *    (ไม่ต้องใช้และห้ามเก็บ Client Secret)
  * 5. เรียกใช้ฟังก์ชัน `setupDatabase` 1 ครั้ง (อนุญาตสิทธิ์ Google Sheets และ UrlFetchApp)
  *    - คงข้อมูลเดิมใน Links, Topics, Organizations, AuditLog ไว้ทั้งหมด
- *    - เพิ่มชีต `Admins` และตั้งค่า digitalhealthnayok@gmail.com เป็น Super Admin หลักอัตโนมัติ
+ *    - เพิ่มชีต `Admins` และกำหนด Super Admin เริ่มต้น 2 บัญชี:
+ *        1) digitalhealthnayok@gmail.com (บัญชีหลักของหน่วยงาน — ถาวร ห้ามเพิกถอน)
+ *        2) tithita.c.2022@gmail.com (ผู้พัฒนาระบบ — สามารถปรับเปลี่ยน/ถอดถอนหลังส่งมอบได้)
  *    - เพิ่มคอลัมน์ before_json และ after_json ใน AuditLog โดยไม่ลบประวัติเดิม
  * 6. กด "ทำให้ใช้งานได้" (Deploy) -> "จัดการการทำให้ใช้งานได้" (Manage deployments)
  *    เลือกเวอร์ชันใหม่ (New version) แล้วกด Deploy
@@ -25,6 +27,8 @@
  */
 
 const PRIMARY_SUPER_ADMIN_EMAIL = 'digitalhealthnayok@gmail.com';
+const INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL = 'tithita.c.2022@gmail.com';
+const DEV_SUPER_ADMIN_SEEDED_PROP = 'DEV_SUPER_ADMIN_SEEDED';
 
 const SHEET_NAMES = {
   LINKS: 'Links',
@@ -129,7 +133,7 @@ function setupDatabase() {
   ensureSheet_(ss, SHEET_NAMES.ORGS, GROUP_HEADERS);
   ensureSheet_(ss, SHEET_NAMES.AUDIT, AUDIT_HEADERS);
   ensureSheet_(ss, SHEET_NAMES.ADMINS, ADMINS_HEADERS);
-  ensurePrimarySuperAdminRow_(ss);
+  ensureInitialSuperAdmins_(ss);
 
   Logger.log('Digital Health Link Center database & RBAC sheets are ready (non-destructive).');
 }
@@ -141,11 +145,14 @@ function verifyBackendSetup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const clientId = getConfiguredClientId_();
   const clientIdValid = Boolean(clientId && /\.apps\.googleusercontent\.com$/i.test(clientId));
-  const superAdminRole = resolveUserRole_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+  const primaryRole = resolveUserRole_(ss, PRIMARY_SUPER_ADMIN_EMAIL);
+  const devRole = resolveUserRole_(ss, INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL);
 
   const summary = {
-    primarySuperAdmin: PRIMARY_SUPER_ADMIN_EMAIL,
-    primarySuperAdminRoleResolved: superAdminRole,
+    primaryAgencySuperAdmin: PRIMARY_SUPER_ADMIN_EMAIL,
+    primaryAgencyRoleResolved: primaryRole,
+    initialDeveloperSuperAdmin: INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL,
+    initialDeveloperRoleResolved: devRole,
     googleClientIdConfigured: Boolean(clientId),
     googleClientIdFormatValid: clientIdValid,
     sheets: {
@@ -201,33 +208,66 @@ function ensureSheet_(ss, sheetName, headers) {
   return sheet;
 }
 
-function ensurePrimarySuperAdminRow_(ss) {
+function ensureInitialSuperAdmins_(ss) {
   const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
   if (!sheet) return;
   const rows = sheetToObjects_(sheet);
   const now = nowIso_();
 
+  let hasPrimary = false;
+  let hasDev = false;
+
   for (let i = 0; i < rows.length; i++) {
-    if (normalizeEmail_(rows[i].email) === PRIMARY_SUPER_ADMIN_EMAIL) {
+    const rowEmail = normalizeEmail_(rows[i].email);
+    if (rowEmail === PRIMARY_SUPER_ADMIN_EMAIL) {
+      hasPrimary = true;
       const rowNum = i + 2;
       if (String(rows[i].role || '') !== ROLES.SUPER_ADMIN || String(rows[i].status || '') !== ADMIN_STATUS.ACTIVE) {
         sheet.getRange(rowNum, 2, 1, 2).setValues([[ROLES.SUPER_ADMIN, ADMIN_STATUS.ACTIVE]]);
         sheet.getRange(rowNum, 6, 1, 3).setValues([['', '', now]]);
       }
-      return;
+    } else if (rowEmail === INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL) {
+      hasDev = true;
     }
   }
 
-  sheet.appendRow([
-    PRIMARY_SUPER_ADMIN_EMAIL,
-    ROLES.SUPER_ADMIN,
-    ADMIN_STATUS.ACTIVE,
-    now,
-    'system',
-    '',
-    '',
-    now,
-  ]);
+  if (!hasPrimary) {
+    sheet.appendRow([
+      PRIMARY_SUPER_ADMIN_EMAIL,
+      ROLES.SUPER_ADMIN,
+      ADMIN_STATUS.ACTIVE,
+      now,
+      'system',
+      '',
+      '',
+      now,
+    ]);
+  }
+
+  // Seed initial developer Super Admin ONCE only; if the agency later revokes or removes
+  // the developer row during/after handover, never resurrect it automatically.
+  const props = PropertiesService.getScriptProperties();
+  const alreadySeededDev = String(props.getProperty(DEV_SUPER_ADMIN_SEEDED_PROP) || '') === 'true';
+
+  if (hasDev) {
+    if (!alreadySeededDev && typeof props.setProperty === 'function') {
+      props.setProperty(DEV_SUPER_ADMIN_SEEDED_PROP, 'true');
+    }
+  } else if (!alreadySeededDev) {
+    sheet.appendRow([
+      INITIAL_DEVELOPER_SUPER_ADMIN_EMAIL,
+      ROLES.SUPER_ADMIN,
+      ADMIN_STATUS.ACTIVE,
+      now,
+      'system',
+      '',
+      '',
+      now,
+    ]);
+    if (typeof props.setProperty === 'function') {
+      props.setProperty(DEV_SUPER_ADMIN_SEEDED_PROP, 'true');
+    }
+  }
 }
 
 function setupIfNeeded_(ss) {
@@ -240,7 +280,7 @@ function setupIfNeeded_(ss) {
   if (!links || !topics || !orgs || !audit || !admins || audit.getLastColumn() < AUDIT_HEADERS.length) {
     setupDatabase();
   } else {
-    ensurePrimarySuperAdminRow_(ss);
+    ensureInitialSuperAdmins_(ss);
   }
 }
 
@@ -333,6 +373,7 @@ function doPost(e) {
       name: authUser.name,
       picture: authUser.picture,
       role: role,
+      isPrimaryAgencyAdmin: authUser.email === PRIMARY_SUPER_ADMIN_EMAIL,
     };
 
     // 5a. Session inspection endpoint (returns verified identity + role-scoped data)
@@ -398,7 +439,7 @@ function doPost(e) {
         message = handleBootstrapSeed_(ss, payload, actorEmail);
         break;
       case 'grant_admin':
-        message = handleGrantAdmin_(ss, payload.email, actorEmail);
+        message = handleGrantAdmin_(ss, payload.email, payload.role, actorEmail);
         break;
       case 'revoke_admin':
         message = handleRevokeAdmin_(ss, payload.email, actorEmail);
@@ -566,7 +607,7 @@ function resolveUserRole_(ss, email) {
   const normalized = normalizeEmail_(email);
   if (!normalized) return ROLES.NONE;
 
-  // Super Admin หลักไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
+  // บัญชีหลักของหน่วยงานเป็น Super Admin ถาวร ไม่สามารถถูกลบหรือเพิกถอนสิทธิ์ได้
   if (normalized === PRIMARY_SUPER_ADMIN_EMAIL) {
     return ROLES.SUPER_ADMIN;
   }
@@ -579,8 +620,9 @@ function resolveUserRole_(ss, email) {
     if (normalizeEmail_(rows[i].email) === normalized) {
       const status = String(rows[i].status || '').trim();
       const role = String(rows[i].role || '').trim();
-      if (status === ADMIN_STATUS.ACTIVE && role === ROLES.ADMIN) {
-        return ROLES.ADMIN;
+      if (status === ADMIN_STATUS.ACTIVE) {
+        if (role === ROLES.SUPER_ADMIN) return ROLES.SUPER_ADMIN;
+        if (role === ROLES.ADMIN) return ROLES.ADMIN;
       }
       return ROLES.NONE;
     }
@@ -589,16 +631,27 @@ function resolveUserRole_(ss, email) {
 }
 
 /* ============================================================================
- * Admin Management Handlers (Super Admin Only)
+ * Admin Management Handlers (Super Admin Only + Agency Sovereignty)
  * ========================================================================== */
 
-function handleGrantAdmin_(ss, rawEmail, actorEmail) {
+function handleGrantAdmin_(ss, rawEmail, rawRole, actorEmail) {
   const email = normalizeEmail_(rawEmail);
   if (!isValidEmail_(email)) {
-    throw new Error('กรุณาระบุรูปแบบอีเมล Google ที่ถูกต้อง');
+    throw new Error('กรุณาระบุรูปแบบอีเมล Gmail / Google ที่ถูกต้อง');
   }
   if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
-    throw new Error('บัญชีนี้เป็น Super Admin หลักของระบบอยู่แล้ว');
+    throw createAuthError_('บัญชีนี้เป็น Super Admin หลักของหน่วยงานอยู่แล้ว (ถาวร)', 400);
+  }
+
+  const requestedRole = String(rawRole || ROLES.ADMIN).trim();
+  const targetRole = requestedRole === ROLES.SUPER_ADMIN ? ROLES.SUPER_ADMIN : ROLES.ADMIN;
+  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
+
+  if (targetRole === ROLES.SUPER_ADMIN && !isActorPrimary) {
+    throw createAuthError_(
+      'เฉพาะบัญชีหลักของหน่วยงาน (' + PRIMARY_SUPER_ADMIN_EMAIL + ') เท่านั้นที่สามารถแต่งตั้ง Super Admin ได้',
+      403
+    );
   }
 
   const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
@@ -608,16 +661,22 @@ function handleGrantAdmin_(ss, rawEmail, actorEmail) {
   for (let i = 0; i < rows.length; i++) {
     if (normalizeEmail_(rows[i].email) === email) {
       const before = serializeAdminRow_(rows[i]);
-      if (before.status === ADMIN_STATUS.ACTIVE) {
-        throw new Error('อีเมล ' + email + ' มีสิทธิ์ผู้ดูแลระบบ (Active) อยู่แล้ว');
+      if (before.role === ROLES.SUPER_ADMIN && !isActorPrimary) {
+        throw createAuthError_(
+          'ไม่สามารถแก้ไขสิทธิ์ของ Super Admin อื่นได้ (สงวนสิทธิ์เฉพาะบัญชีหลักของหน่วยงาน)',
+          403
+        );
+      }
+      if (before.status === ADMIN_STATUS.ACTIVE && before.role === targetRole) {
+        throw new Error('อีเมล ' + email + ' มีสิทธิ์นี้อยู่แล้ว (Active)');
       }
       const rowNum = i + 2;
       sheet.getRange(rowNum, 2, 1, 7).setValues([
-        [ROLES.ADMIN, ADMIN_STATUS.ACTIVE, now, escapeForSheetCell_(actorEmail), '', '', now],
+        [targetRole, ADMIN_STATUS.ACTIVE, now, escapeForSheetCell_(actorEmail), '', '', now],
       ]);
       const after = {
         email: email,
-        role: ROLES.ADMIN,
+        role: targetRole,
         status: ADMIN_STATUS.ACTIVE,
         grantedAt: now,
         grantedBy: actorEmail,
@@ -627,22 +686,28 @@ function handleGrantAdmin_(ss, rawEmail, actorEmail) {
       };
       appendAudit_(
         ss,
-        'เพิ่มสิทธิ์ผู้ดูแลระบบ',
+        targetRole === ROLES.SUPER_ADMIN ? 'กำหนดสิทธิ์ Super Admin' : 'เพิ่มสิทธิ์ผู้ดูแลระบบ',
         'admin',
         email,
         email,
-        'คืนสิทธิ์ Admin (Active)',
+        targetRole === ROLES.SUPER_ADMIN ? 'ปรับ/คืนสิทธิ์ Super Admin (Active)' : 'คืนสิทธิ์ Admin (Active)',
         actorEmail,
         before,
         after
       );
-      return 'อนุมัติสิทธิ์ Admin ให้ ' + email + ' เรียบร้อยแล้ว';
+      return (
+        'อนุมัติสิทธิ์ ' +
+        (targetRole === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Admin') +
+        ' ให้ ' +
+        email +
+        ' เรียบร้อยแล้ว'
+      );
     }
   }
 
   sheet.appendRow([
     escapeForSheetCell_(email),
-    ROLES.ADMIN,
+    targetRole,
     ADMIN_STATUS.ACTIVE,
     now,
     escapeForSheetCell_(actorEmail),
@@ -653,7 +718,7 @@ function handleGrantAdmin_(ss, rawEmail, actorEmail) {
 
   const afterNew = {
     email: email,
-    role: ROLES.ADMIN,
+    role: targetRole,
     status: ADMIN_STATUS.ACTIVE,
     grantedAt: now,
     grantedBy: actorEmail,
@@ -664,16 +729,22 @@ function handleGrantAdmin_(ss, rawEmail, actorEmail) {
 
   appendAudit_(
     ss,
-    'เพิ่มสิทธิ์ผู้ดูแลระบบ',
+    targetRole === ROLES.SUPER_ADMIN ? 'กำหนดสิทธิ์ Super Admin' : 'เพิ่มสิทธิ์ผู้ดูแลระบบ',
     'admin',
     email,
     email,
-    'กำหนดสิทธิ์ Admin ให้บัญชี Google',
+    targetRole === ROLES.SUPER_ADMIN ? 'แต่งตั้ง Super Admin ให้บัญชี Google' : 'กำหนดสิทธิ์ Admin ให้บัญชี Google',
     actorEmail,
     null,
     afterNew
   );
-  return 'เพิ่มสิทธิ์ Admin ให้ ' + email + ' เรียบร้อยแล้ว';
+  return (
+    'เพิ่มสิทธิ์ ' +
+    (targetRole === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Admin') +
+    ' ให้ ' +
+    email +
+    ' เรียบร้อยแล้ว'
+  );
 }
 
 function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
@@ -682,9 +753,13 @@ function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
     throw new Error('กรุณาระบุอีเมลที่ต้องการเพิกถอนสิทธิ์');
   }
   if (email === PRIMARY_SUPER_ADMIN_EMAIL) {
-    throw new Error('ไม่อนุญาตให้ลบหรือเพิกถอนสิทธิ์ Super Admin หลักของระบบ');
+    throw createAuthError_(
+      'ไม่อนุญาตให้ลบหรือเพิกถอนสิทธิ์บัญชีหลักของหน่วยงาน (' + PRIMARY_SUPER_ADMIN_EMAIL + ')',
+      403
+    );
   }
 
+  const isActorPrimary = normalizeEmail_(actorEmail) === PRIMARY_SUPER_ADMIN_EMAIL;
   const sheet = ss.getSheetByName(SHEET_NAMES.ADMINS);
   const rows = sheetToObjects_(sheet);
   const now = nowIso_();
@@ -692,6 +767,12 @@ function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
   for (let i = 0; i < rows.length; i++) {
     if (normalizeEmail_(rows[i].email) === email) {
       const before = serializeAdminRow_(rows[i]);
+      if (before.role === ROLES.SUPER_ADMIN && !isActorPrimary) {
+        throw createAuthError_(
+          'ไม่สามารถเพิกถอนสิทธิ์ Super Admin อื่นได้ (สงวนสิทธิ์เฉพาะบัญชีหลักของหน่วยงาน)',
+          403
+        );
+      }
       if (before.status === ADMIN_STATUS.REVOKED) {
         throw new Error('บัญชี ' + email + ' ถูกเพิกถอนสิทธิ์ไปแล้ว');
       }
@@ -720,7 +801,7 @@ function handleRevokeAdmin_(ss, rawEmail, actorEmail) {
         before,
         after
       );
-      return 'เพิกถอนสิทธิ์ Admin ของ ' + email + ' เรียบร้อยแล้ว';
+      return 'เพิกถอนสิทธิ์ของ ' + email + ' เรียบร้อยแล้ว (มีผลทันที)';
     }
   }
 
@@ -1464,11 +1545,12 @@ function readDataForRole_(ss, role) {
 
     const adminsRaw = sheetToObjects_(ss.getSheetByName(SHEET_NAMES.ADMINS));
     admins = adminsRaw.map(serializeAdminRow_);
-    // Ensure primary Super Admin always appears first
+    // Ensure primary agency Super Admin appears first, then other Super Admins, then Active Admins, then Revoked
     admins.sort(function (a, b) {
       if (a.isPrimary && !b.isPrimary) return -1;
       if (!a.isPrimary && b.isPrimary) return 1;
       if (a.status !== b.status) return a.status === ADMIN_STATUS.ACTIVE ? -1 : 1;
+      if (a.role !== b.role) return a.role === ROLES.SUPER_ADMIN ? -1 : 1;
       return String(b.grantedAt || '').localeCompare(String(a.grantedAt || ''));
     });
   }
