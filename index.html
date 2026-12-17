@@ -2512,6 +2512,7 @@
        * =========================================================================
        */
       const APPS_SCRIPT_API_URL = '';
+      const API_REQUEST_TIMEOUT_MS = 25000;
 
       /**
        * ข้อมูลตั้งต้น (Seed Data) — 11 หมวดภารกิจ, 11 กลุ่มหน่วยงาน, 75 ระบบงานราชการที่ตรวจสอบแล้ว
@@ -2860,6 +2861,9 @@
         clientToken: createSessionToken(),
         pendingConfirmFn: null,
         connectedBackend: Boolean(APPS_SCRIPT_API_URL && APPS_SCRIPT_API_URL.trim()),
+        backendStatusLoaded: false,
+        backendConnectionError: '',
+        lastMutationError: '',
         setupStatus: {
           firstTimeSetupOpen: false,
           activationCodeIssued: false,
@@ -3268,16 +3272,90 @@
         return '';
       }
 
-      async function loadFromBackend() {
-        if (!state.connectedBackend) return;
+      function getBackendConfigStatus() {
+        const raw = String(APPS_SCRIPT_API_URL || '').trim();
+        if (!raw) {
+          return {
+            valid: false,
+            reason: 'missing',
+            message:
+              'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL — กรุณา Deploy Google Apps Script (Web App) แล้วนำ URL ที่ลงท้ายด้วย /exec ไปใส่ใน GitHub Repository Variable ชื่อ APPS_SCRIPT_API_URL หรือในไฟล์ index.html บรรทัด const APPS_SCRIPT_API_URL = \'...\';',
+          };
+        }
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec$/i.test(raw)) {
+          return {
+            valid: false,
+            reason: 'invalid_url',
+            message:
+              'รูปแบบ APPS_SCRIPT_API_URL ไม่ถูกต้อง — ต้องเป็น Web App URL ที่ขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec เท่านั้น (ห้ามใช้ลิงก์ /dev)',
+          };
+        }
+        return { valid: true, url: raw, reason: 'ok', message: '' };
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : API_REQUEST_TIMEOUT_MS;
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        let timerId = null;
+
+        if (controller) {
+          timerId = setTimeout(function () {
+            try {
+              controller.abort();
+            } catch (_) {}
+          }, ms);
+        }
+
         try {
-          const resp = await fetch(APPS_SCRIPT_API_URL + '?t=' + Date.now(), {
-            method: 'GET',
-            redirect: 'follow',
-          });
+          const reqOptions = Object.assign({}, options || {});
+          if (controller) {
+            reqOptions.signal = controller.signal;
+          }
+          return await fetch(url, reqOptions);
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error(
+              'การเชื่อมต่อ Backend หมดเวลา (Timeout เกิน ' +
+                Math.round(ms / 1000) +
+                ' วินาที) กรุณาตรวจสอบอินเทอร์เน็ตหรือการ Deploy ของ Google Apps Script แล้วลองใหม่อีกครั้ง'
+            );
+          }
+          if (err && (err.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed/i.test(String(err.message || '')))) {
+            throw new Error(
+              'ไม่สามารถเชื่อมต่อ Google Apps Script Backend ได้ กรุณาตรวจสอบว่า APPS_SCRIPT_API_URL ถูกต้อง (/exec) และตั้งค่า Deploy เป็น "Who has access: Anyone" แล้ว'
+            );
+          }
+          throw err;
+        } finally {
+          if (timerId !== null) {
+            clearTimeout(timerId);
+          }
+        }
+      }
+
+      async function loadFromBackend(opts) {
+        const silent = Boolean(opts && opts.silent);
+        const cfg = getBackendConfigStatus();
+        state.connectedBackend = cfg.valid;
+        if (!cfg.valid) {
+          state.backendStatusLoaded = false;
+          state.backendConnectionError = cfg.message;
+          return { ok: false, error: cfg.message };
+        }
+        try {
+          const resp = await fetchWithTimeout(
+            cfg.url + '?t=' + Date.now(),
+            {
+              method: 'GET',
+              redirect: 'follow',
+            },
+            API_REQUEST_TIMEOUT_MS
+          );
           const json = await parseBackendJson(resp);
           if (!json.ok) throw new Error(json.error || 'โหลดข้อมูลไม่สำเร็จ');
 
+          state.backendStatusLoaded = true;
+          state.backendConnectionError = '';
           if (json.setupStatus) {
             applySetupStatus(json.setupStatus);
           }
@@ -3285,8 +3363,15 @@
             applyServerData(json.data);
             renderAll();
           }
+          return { ok: true, setupStatus: state.setupStatus };
         } catch (err) {
-          showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลกลางได้: ' + err.message, true);
+          const errMsg = err && err.message ? err.message : 'ไม่สามารถเชื่อมต่อฐานข้อมูลกลางได้';
+          state.backendStatusLoaded = false;
+          state.backendConnectionError = errMsg;
+          if (!silent) {
+            showToast('ไม่สามารถเชื่อมต่อฐานข้อมูลกลางได้: ' + errMsg, true);
+          }
+          return { ok: false, error: errMsg };
         }
       }
 
@@ -3315,9 +3400,12 @@
         ftsErrorEl.hidden = true;
         authModalStatusEl.hidden = true;
 
-        if (!state.connectedBackend) {
-          ftsErrorEl.textContent = 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL สำหรับเชื่อมต่อ Backend';
+        const cfg = getBackendConfigStatus();
+        state.connectedBackend = cfg.valid;
+        if (!cfg.valid) {
+          ftsErrorEl.textContent = cfg.message;
           ftsErrorEl.hidden = false;
+          showToast(cfg.message, true);
           return;
         }
 
@@ -3348,24 +3436,33 @@
           return;
         }
 
+        const defaultBtnLabel = 'ยืนยันและตั้งรหัสผ่านครั้งแรก';
         btnFtsSubmitEl.disabled = true;
+        btnFtsSubmitEl.textContent = 'กำลังตั้งรหัสผ่าน...';
         authModalStatusEl.hidden = false;
-        authModalStatusEl.textContent = 'กำลังตรวจสอบรหัสเปิดใช้งานและตั้งรหัสผ่านครั้งแรกกับ Backend...';
+        authModalStatusEl.textContent = 'กำลังตรวจสอบรหัสเปิดใช้งานและตั้งรหัสผ่านครั้งแรกกับ Backend (รอไม่เกิน 25 วินาที)...';
+
+        let completedData = null;
+        let successMessage = '';
 
         try {
-          const resp = await fetch(APPS_SCRIPT_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'complete_first_time_setup',
-              username: username,
-              activationCode: activationCode,
-              newPassword: newPassword,
-              confirmPassword: confirmPassword,
-              clientToken: state.clientToken,
-            }),
-            redirect: 'follow',
-          });
+          const resp = await fetchWithTimeout(
+            cfg.url,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'complete_first_time_setup',
+                username: username,
+                activationCode: activationCode,
+                newPassword: newPassword,
+                confirmPassword: confirmPassword,
+                clientToken: state.clientToken,
+              }),
+              redirect: 'follow',
+            },
+            API_REQUEST_TIMEOUT_MS
+          );
           const json = await parseBackendJson(resp);
 
           if (json.setupStatus) {
@@ -3374,14 +3471,16 @@
 
           if (!json.ok) {
             authModalStatusEl.hidden = true;
+            const errMsg = json.error || 'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ';
             if (json.code === 'FIRST_TIME_SETUP_CLOSED') {
               setAuthModalMode('login');
-              loginErrorEl.textContent = json.error || 'การตั้งรหัสผ่านครั้งแรกถูกปิดถาวรแล้ว กรุณาเข้าสู่ระบบปกติ';
+              loginErrorEl.textContent = errMsg;
               loginErrorEl.hidden = false;
-              return;
+            } else {
+              ftsErrorEl.textContent = errMsg;
+              ftsErrorEl.hidden = false;
             }
-            ftsErrorEl.textContent = json.error || 'ตั้งรหัสผ่านครั้งแรกไม่สำเร็จ';
-            ftsErrorEl.hidden = false;
+            showToast(errMsg, true);
             return;
           }
 
@@ -3394,19 +3493,29 @@
           resetPasswordVisibilities(document.getElementById('auth-modal'));
           authModalStatusEl.hidden = true;
           closeModal('auth-modal', true);
-
-          if (json.data) {
-            await maybeBootstrapSeedData(json.data);
-          }
-          renderAll();
-          showToast(json.message || 'ตั้งรหัสผ่านครั้งแรกสำเร็จ ระบบปิดหน้าตั้งค่าครั้งแรกถาวรแล้ว');
+          completedData = json.data || null;
+          successMessage = json.message || 'ตั้งรหัสผ่านครั้งแรกสำเร็จ ระบบปิดหน้าตั้งค่าครั้งแรกถาวรแล้ว';
         } catch (err) {
           authModalStatusEl.hidden = true;
-          ftsErrorEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend ได้: ' + err.message;
+          const errMsg = err && err.message ? err.message : 'ไม่สามารถเชื่อมต่อ Backend ได้';
+          ftsErrorEl.textContent = errMsg;
           ftsErrorEl.hidden = false;
+          showToast(errMsg, true);
+          return;
         } finally {
           btnFtsSubmitEl.disabled = false;
+          btnFtsSubmitEl.textContent = defaultBtnLabel;
         }
+
+        if (completedData) {
+          try {
+            await maybeBootstrapSeedData(completedData);
+          } catch (_) {
+            // Do not block completed setup if initial seed sync encounters a transient error
+          }
+        }
+        renderAll();
+        showToast(successMessage);
       }
 
       async function handleLoginSubmit(e) {
@@ -3414,9 +3523,12 @@
         loginErrorEl.hidden = true;
         authModalStatusEl.hidden = true;
 
-        if (!state.connectedBackend) {
-          loginErrorEl.textContent = 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL สำหรับเชื่อมต่อ Backend';
+        const cfg = getBackendConfigStatus();
+        state.connectedBackend = cfg.valid;
+        if (!cfg.valid) {
+          loginErrorEl.textContent = cfg.message;
           loginErrorEl.hidden = false;
+          showToast(cfg.message, true);
           return;
         }
 
@@ -3434,22 +3546,31 @@
           return;
         }
 
+        const defaultBtnLabel = 'เข้าสู่ระบบ';
         btnLoginSubmitEl.disabled = true;
+        btnLoginSubmitEl.textContent = 'กำลังเข้าสู่ระบบ...';
         authModalStatusEl.hidden = false;
-        authModalStatusEl.textContent = 'กำลังตรวจสอบชื่อผู้ใช้งานและรหัสผ่านกับ Backend...';
+        authModalStatusEl.textContent = 'กำลังตรวจสอบชื่อผู้ใช้งานและรหัสผ่านกับ Backend (รอไม่เกิน 25 วินาที)...';
+
+        let loginData = null;
+        let mustChange = false;
 
         try {
-          const resp = await fetch(APPS_SCRIPT_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'login',
-              username: username,
-              password: password,
-              clientToken: state.clientToken,
-            }),
-            redirect: 'follow',
-          });
+          const resp = await fetchWithTimeout(
+            cfg.url,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'login',
+                username: username,
+                password: password,
+                clientToken: state.clientToken,
+              }),
+              redirect: 'follow',
+            },
+            API_REQUEST_TIMEOUT_MS
+          );
           const json = await parseBackendJson(resp);
 
           if (json.setupStatus) {
@@ -3458,17 +3579,20 @@
 
           if (!json.ok) {
             authModalStatusEl.hidden = true;
+            const errMsg = json.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
             if (json.code === 'FIRST_TIME_SETUP_REQUIRED' && state.setupStatus.firstTimeSetupOpen) {
               setAuthModalMode('setup');
-              ftsErrorEl.textContent = json.error || 'กรุณาตั้งรหัสผ่านครั้งแรกก่อนเข้าสู่ระบบ';
+              ftsErrorEl.textContent = errMsg;
               ftsErrorEl.hidden = false;
               loginPasswordEl.value = '';
+              showToast(errMsg, true);
               return;
             }
-            loginErrorEl.textContent = json.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+            loginErrorEl.textContent = errMsg;
             loginErrorEl.hidden = false;
             loginPasswordEl.value = '';
             loginPasswordEl.focus();
+            showToast(errMsg, true);
             return;
           }
 
@@ -3478,44 +3602,57 @@
           resetPasswordVisibilities(document.getElementById('auth-modal'));
           authModalStatusEl.hidden = true;
           closeModal('auth-modal', true);
-
-          if (state.auth.mustChangePassword) {
-            renderAll();
-            openChangePasswordModal(true);
-            showToast('กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ');
-            return;
-          }
-
-          if (json.data) {
-            await maybeBootstrapSeedData(json.data);
-          }
-          renderAll();
-          showToast('เข้าสู่ระบบสำเร็จ: ' + state.auth.username + ' (' + roleDisplayLabel(state.auth.role) + ')');
+          mustChange = Boolean(state.auth.mustChangePassword);
+          loginData = json.data || null;
         } catch (err) {
           authModalStatusEl.hidden = true;
-          loginErrorEl.textContent = 'ไม่สามารถเชื่อมต่อ Backend ได้: ' + err.message;
+          const errMsg = err && err.message ? err.message : 'ไม่สามารถเชื่อมต่อ Backend ได้';
+          loginErrorEl.textContent = errMsg;
           loginErrorEl.hidden = false;
+          showToast(errMsg, true);
+          return;
         } finally {
           btnLoginSubmitEl.disabled = false;
+          btnLoginSubmitEl.textContent = defaultBtnLabel;
         }
+
+        if (mustChange) {
+          renderAll();
+          openChangePasswordModal(true);
+          showToast('กรุณาตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งานระบบ');
+          return;
+        }
+
+        if (loginData) {
+          try {
+            await maybeBootstrapSeedData(loginData);
+          } catch (_) {}
+        }
+        renderAll();
+        showToast('เข้าสู่ระบบสำเร็จ: ' + state.auth.username + ' (' + roleDisplayLabel(state.auth.role) + ')');
       }
 
       async function performLogout() {
         const token = state.auth.sessionToken;
+        const cfg = getBackendConfigStatus();
         clearAuthSession(true);
         showToast('ออกจากระบบผู้ดูแลแล้ว');
-        if (token && state.connectedBackend) {
+        if (token && cfg.valid) {
           try {
-            await fetch(APPS_SCRIPT_API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'logout',
-                sessionToken: token,
-                clientToken: state.clientToken,
-              }),
-              redirect: 'follow',
-            });
+            await fetchWithTimeout(
+              cfg.url,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'logout',
+                  sessionToken: token,
+                  clientToken: state.clientToken,
+                }),
+                redirect: 'follow',
+              },
+              10000
+            );
           } catch (_) {
             // Best-effort backend session revocation
           }
@@ -3523,31 +3660,43 @@
       }
 
       async function sendMutation(payload, bypassCooldown) {
-        if (!state.connectedBackend) {
-          showToast('ยังไม่ได้เชื่อมต่อ Backend สำหรับตรวจสอบสิทธิ์และบันทึกข้อมูล', true);
+        state.lastMutationError = '';
+        const cfg = getBackendConfigStatus();
+        state.connectedBackend = cfg.valid;
+        if (!cfg.valid) {
+          state.lastMutationError = cfg.message;
+          showToast(cfg.message, true);
           return false;
         }
         if (!state.auth.sessionToken || !state.auth.authenticated) {
-          showToast('กรุณาเข้าสู่ระบบผู้ดูแลก่อนดำเนินการ', true);
+          state.lastMutationError = 'กรุณาเข้าสู่ระบบผู้ดูแลก่อนดำเนินการ';
+          showToast(state.lastMutationError, true);
           openAuthModal();
           return false;
         }
         if (state.auth.mustChangePassword && payload.action !== 'change_password') {
-          showToast('กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนดำเนินการอื่นในระบบ', true);
+          state.lastMutationError = 'กรุณาเปลี่ยนรหัสผ่านเริ่มต้นก่อนดำเนินการอื่นในระบบ';
+          showToast(state.lastMutationError, true);
           openChangePasswordModal(true);
           return false;
         }
         if (!canEditLinks() && payload.action !== 'change_password') {
-          showToast('บัญชีนี้ไม่มีสิทธิ์ดำเนินการ', true);
+          state.lastMutationError = 'บัญชีนี้ไม่มีสิทธิ์ดำเนินการ';
+          showToast(state.lastMutationError, true);
           return false;
         }
 
         const now = Date.now();
         if (!bypassCooldown && now - state.lastSubmitAt < 650) {
-          showToast('กรุณารอสักครู่ก่อนส่งคำขอถัดไป', true);
+          state.lastMutationError = 'กรุณารอสักครู่ก่อนส่งคำขอถัดไป';
+          showToast(state.lastMutationError, true);
           return false;
         }
-        if (state.isSaving) return false;
+        if (state.isSaving) {
+          state.lastMutationError = 'ระบบกำลังบันทึกคำขอก่อนหน้า กรุณารอสักครู่';
+          showToast(state.lastMutationError, true);
+          return false;
+        }
 
         state.isSaving = true;
         state.lastSubmitAt = now;
@@ -3558,12 +3707,16 @@
             clientToken: state.clientToken,
             honeypot: linkHpEl ? linkHpEl.value : '',
           });
-          const resp = await fetch(APPS_SCRIPT_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(body),
-            redirect: 'follow',
-          });
+          const resp = await fetchWithTimeout(
+            cfg.url,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(body),
+              redirect: 'follow',
+            },
+            API_REQUEST_TIMEOUT_MS
+          );
           const json = await parseBackendJson(resp);
 
           if (json.sessionToken) {
@@ -3595,7 +3748,9 @@
           if (json.message) showToast(json.message);
           return true;
         } catch (err) {
-          showToast(err.message || 'ไม่สามารถบันทึกข้อมูลได้', true);
+          const errMsg = err && err.message ? err.message : 'ไม่สามารถบันทึกข้อมูลได้';
+          state.lastMutationError = errMsg;
+          showToast(errMsg, true);
           return false;
         } finally {
           state.isSaving = false;
@@ -4679,7 +4834,7 @@
         }
       }
 
-      function openAuthModal() {
+      async function openAuthModal() {
         loginErrorEl.hidden = true;
         ftsErrorEl.hidden = true;
         authModalStatusEl.hidden = true;
@@ -4687,9 +4842,14 @@
         ftsActivationCodeEl.value = '';
         ftsPasswordEl.value = '';
         ftsConfirmEl.value = '';
+        btnLoginSubmitEl.textContent = 'เข้าสู่ระบบ';
+        btnFtsSubmitEl.textContent = 'ยืนยันและตั้งรหัสผ่านครั้งแรก';
         resetPasswordVisibilities(document.getElementById('auth-modal'));
 
-        if (!state.connectedBackend) {
+        const cfg = getBackendConfigStatus();
+        state.connectedBackend = cfg.valid;
+
+        if (!cfg.valid) {
           authModeTabsEl.hidden = true;
           firstTimeSetupFormEl.hidden = true;
           loginFormEl.hidden = false;
@@ -4699,23 +4859,42 @@
           btnLoginSubmitEl.disabled = true;
           authModalTitleEl.textContent = 'เข้าสู่ระบบผู้ดูแลระบบ';
           authModalSetupEl.hidden = false;
-          authModalSetupEl.textContent =
-            'ยังไม่ได้ตั้งค่า APPS_SCRIPT_API_URL ในไฟล์ index.html (หรือ GitHub Repository Variables) — ระบบไม่อนุญาตให้ยืนยันตัวตนหรือแก้ไขข้อมูลเฉพาะฝั่ง Frontend กรุณาตั้งค่าตามคู่มือ GOOGLE_SHEETS_SETUP.md เพื่อเชื่อมต่อฐานข้อมูลกลางและระบบเข้าสู่ระบบ';
-        } else {
-          authModalSetupEl.hidden = true;
-          loginFieldsWrapEl.hidden = false;
+          authModalSetupEl.textContent = cfg.message;
+          openModal('auth-modal');
+          return;
+        }
+
+        authModalSetupEl.hidden = true;
+        loginFieldsWrapEl.hidden = false;
+        btnLoginSubmitEl.disabled = false;
+        btnFtsSubmitEl.disabled = false;
+        setAuthModalMode(state.setupStatus.firstTimeSetupOpen ? 'setup' : 'login');
+        openModal('auth-modal');
+
+        // If initial backend status has not loaded yet, fetch it with timeout so First-Time Setup appears reliably
+        if (!state.backendStatusLoaded) {
+          authModalStatusEl.hidden = false;
+          authModalStatusEl.textContent = 'กำลังเชื่อมต่อ Backend เพื่อตรวจสอบสถานะระบบ (รอไม่เกิน 25 วินาที)...';
+          btnLoginSubmitEl.disabled = true;
+          btnFtsSubmitEl.disabled = true;
+
+          const res = await loadFromBackend({ silent: true });
+          authModalStatusEl.hidden = true;
           btnLoginSubmitEl.disabled = false;
           btnFtsSubmitEl.disabled = false;
+
+          if (!res.ok) {
+            authModalSetupEl.hidden = false;
+            authModalSetupEl.textContent = res.error || 'ไม่สามารถเชื่อมต่อ Backend ได้ กรุณาตรวจสอบ APPS_SCRIPT_API_URL';
+            return;
+          }
           setAuthModalMode(state.setupStatus.firstTimeSetupOpen ? 'setup' : 'login');
         }
 
-        openModal('auth-modal');
-        if (state.connectedBackend) {
-          if (state.authModalMode === 'setup') {
-            ftsActivationCodeEl.focus();
-          } else {
-            loginUsernameEl.focus();
-          }
+        if (state.authModalMode === 'setup') {
+          ftsActivationCodeEl.focus();
+        } else {
+          loginUsernameEl.focus();
         }
       }
 
@@ -4725,6 +4904,8 @@
         cpCurrentEl.value = '';
         cpNewEl.value = '';
         cpConfirmEl.value = '';
+        btnCpSubmitEl.disabled = false;
+        btnCpSubmitEl.textContent = 'บันทึกรหัสผ่านใหม่';
         resetPasswordVisibilities(document.getElementById('change-password-modal'));
         cpMandatoryNoticeEl.hidden = !isForced;
         btnCloseChangePasswordEl.hidden = isForced;
@@ -4764,26 +4945,39 @@
           return;
         }
 
+        const defaultBtnLabel = 'บันทึกรหัสผ่านใหม่';
         btnCpSubmitEl.disabled = true;
-        const ok = await sendMutation(
-          {
-            action: 'change_password',
-            currentPassword: currentPassword,
-            newPassword: newPassword,
-          },
-          true
-        );
-        btnCpSubmitEl.disabled = false;
-
-        if (ok) {
-          cpCurrentEl.value = '';
-          cpNewEl.value = '';
-          cpConfirmEl.value = '';
-          resetPasswordVisibilities(document.getElementById('change-password-modal'));
-          closeModal('change-password-modal', true);
-          await maybeBootstrapSeedData({ links: state.links, topics: state.topics });
-          renderAll();
+        btnCpSubmitEl.textContent = 'กำลังบันทึกรหัสผ่าน...';
+        let ok = false;
+        try {
+          ok = await sendMutation(
+            {
+              action: 'change_password',
+              currentPassword: currentPassword,
+              newPassword: newPassword,
+            },
+            true
+          );
+        } finally {
+          btnCpSubmitEl.disabled = false;
+          btnCpSubmitEl.textContent = defaultBtnLabel;
         }
+
+        if (!ok) {
+          cpErrorEl.textContent = state.lastMutationError || 'ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาลองใหม่อีกครั้ง';
+          cpErrorEl.hidden = false;
+          return;
+        }
+
+        cpCurrentEl.value = '';
+        cpNewEl.value = '';
+        cpConfirmEl.value = '';
+        resetPasswordVisibilities(document.getElementById('change-password-modal'));
+        closeModal('change-password-modal', true);
+        try {
+          await maybeBootstrapSeedData({ links: state.links, topics: state.topics });
+        } catch (_) {}
+        renderAll();
       });
 
       function statusBadgeInfo(status) {

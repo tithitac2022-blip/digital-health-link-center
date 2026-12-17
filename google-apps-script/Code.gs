@@ -1623,6 +1623,55 @@ function utf8Bytes_(str) {
   return out;
 }
 
+const SHA256_IV = [
+  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+  0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+];
+
+function sha256CompressBlock_(state, block, offset, w) {
+  for (let i = 0; i < 16; i++) {
+    const j = offset + i * 4;
+    w[i] = ((block[j] << 24) | (block[j + 1] << 16) | (block[j + 2] << 8) | block[j + 3]) | 0;
+  }
+  for (let i = 16; i < 64; i++) {
+    const x = w[i - 15];
+    const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+    const y = w[i - 2];
+    const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+  }
+
+  let a = state[0], b = state[1], c = state[2], d = state[3];
+  let e = state[4], f = state[5], g = state[6], h = state[7];
+
+  for (let i = 0; i < 64; i++) {
+    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+    const ch = (e & f) ^ (~e & g);
+    const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
+    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+    const maj = (a & b) ^ (a & c) ^ (b & c);
+    const temp2 = (S0 + maj) | 0;
+
+    h = g;
+    g = f;
+    f = e;
+    e = (d + temp1) | 0;
+    d = c;
+    c = b;
+    b = a;
+    a = (temp1 + temp2) | 0;
+  }
+
+  state[0] = (state[0] + a) | 0;
+  state[1] = (state[1] + b) | 0;
+  state[2] = (state[2] + c) | 0;
+  state[3] = (state[3] + d) | 0;
+  state[4] = (state[4] + e) | 0;
+  state[5] = (state[5] + f) | 0;
+  state[6] = (state[6] + g) | 0;
+  state[7] = (state[7] + h) | 0;
+}
+
 function sha256Bytes_(msgBytes) {
   const len = msgBytes.length;
   const bitLenHi = Math.floor((len * 8) / 0x100000000);
@@ -1640,65 +1689,18 @@ function sha256Bytes_(msgBytes) {
   buf[paddedLen - 2] = (bitLenLo >>> 8) & 0xff;
   buf[paddedLen - 1] = bitLenLo & 0xff;
 
-  let h0 = 0x6a09e667;
-  let h1 = 0xbb67ae85;
-  let h2 = 0x3c6ef372;
-  let h3 = 0xa54ff53a;
-  let h4 = 0x510e527f;
-  let h5 = 0x9b05688c;
-  let h6 = 0x1f83d9ab;
-  let h7 = 0x5be0cd19;
+  const state = new Int32Array(SHA256_IV);
   const w = new Int32Array(64);
-
   for (let offset = 0; offset < paddedLen; offset += 64) {
-    for (let i = 0; i < 16; i++) {
-      const j = offset + i * 4;
-      w[i] = ((buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3]) | 0;
-    }
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15];
-      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
-      const y = w[i - 2];
-      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
-    }
-
-    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-    for (let i = 0; i < 64; i++) {
-      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
-      const ch = (e & f) ^ (~e & g);
-      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
-      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (S0 + maj) | 0;
-
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temp1) | 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) | 0;
-    }
-
-    h0 = (h0 + a) | 0;
-    h1 = (h1 + b) | 0;
-    h2 = (h2 + c) | 0;
-    h3 = (h3 + d) | 0;
-    h4 = (h4 + e) | 0;
-    h5 = (h5 + f) | 0;
-    h6 = (h6 + g) | 0;
-    h7 = (h7 + h) | 0;
+    sha256CompressBlock_(state, buf, offset, w);
   }
 
   const out = new Uint8Array(32);
-  const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
   for (let i = 0; i < 8; i++) {
-    out[i * 4] = (hs[i] >>> 24) & 0xff;
-    out[i * 4 + 1] = (hs[i] >>> 16) & 0xff;
-    out[i * 4 + 2] = (hs[i] >>> 8) & 0xff;
-    out[i * 4 + 3] = hs[i] & 0xff;
+    out[i * 4] = (state[i] >>> 24) & 0xff;
+    out[i * 4 + 1] = (state[i] >>> 16) & 0xff;
+    out[i * 4 + 2] = (state[i] >>> 8) & 0xff;
+    out[i * 4 + 3] = state[i] & 0xff;
   }
   return out;
 }
@@ -1717,7 +1719,12 @@ function makeHmacKeyPads_(keyBytes) {
     ipad[i] = b ^ 0x36;
     opad[i] = b ^ 0x5c;
   }
-  return { ipad: ipad, opad: opad };
+  const w = new Int32Array(64);
+  const ipadState = new Int32Array(SHA256_IV);
+  sha256CompressBlock_(ipadState, ipad, 0, w);
+  const opadState = new Int32Array(SHA256_IV);
+  sha256CompressBlock_(opadState, opad, 0, w);
+  return { ipad: ipad, opad: opad, ipadState: ipadState, opadState: opadState };
 }
 
 function hmacSha256WithPads_(pads, msgBytes) {
@@ -1738,6 +1745,17 @@ function pbkdf2Sha256_(passwordStr, saltBytes, iterations, keyLen) {
   const blockCount = Math.ceil(keyLen / 32);
   const dk = new Uint8Array(blockCount * 32);
 
+  // Reusable scratch buffers for zero-allocation 96-byte HMAC-SHA256 iterations
+  const w = new Int32Array(64);
+  const st = new Int32Array(8);
+  const blk = new Uint8Array(64);
+  blk[32] = 0x80;
+  // Total message length = 64 (pad) + 32 (digest) = 96 bytes = 768 bits (0x00000300)
+  blk[62] = 0x03;
+  blk[63] = 0x00;
+  const uWords = new Int32Array(8);
+  const tWords = new Int32Array(8);
+
   for (let blockIdx = 1; blockIdx <= blockCount; blockIdx++) {
     const seed = new Uint8Array(saltBytes.length + 4);
     seed.set(saltBytes, 0);
@@ -1746,16 +1764,50 @@ function pbkdf2Sha256_(passwordStr, saltBytes, iterations, keyLen) {
     seed[saltBytes.length + 2] = (blockIdx >>> 8) & 0xff;
     seed[saltBytes.length + 3] = blockIdx & 0xff;
 
-    let u = hmacSha256WithPads_(pads, seed);
-    const t = new Uint8Array(u);
+    const u1 = hmacSha256WithPads_(pads, seed);
+    for (let i = 0; i < 8; i++) {
+      const word = ((u1[i * 4] << 24) | (u1[i * 4 + 1] << 16) | (u1[i * 4 + 2] << 8) | u1[i * 4 + 3]) | 0;
+      uWords[i] = word;
+      tWords[i] = word;
+    }
 
     for (let iter = 1; iter < iterations; iter++) {
-      u = hmacSha256WithPads_(pads, u);
-      for (let j = 0; j < 32; j++) {
-        t[j] ^= u[j];
+      // Inner: SHA256(ipad || u)
+      for (let i = 0; i < 8; i++) {
+        const word = uWords[i];
+        blk[i * 4] = (word >>> 24) & 0xff;
+        blk[i * 4 + 1] = (word >>> 16) & 0xff;
+        blk[i * 4 + 2] = (word >>> 8) & 0xff;
+        blk[i * 4 + 3] = word & 0xff;
+        st[i] = pads.ipadState[i];
+      }
+      sha256CompressBlock_(st, blk, 0, w);
+
+      // Outer: SHA256(opad || innerHash)
+      for (let i = 0; i < 8; i++) {
+        const word = st[i];
+        blk[i * 4] = (word >>> 24) & 0xff;
+        blk[i * 4 + 1] = (word >>> 16) & 0xff;
+        blk[i * 4 + 2] = (word >>> 8) & 0xff;
+        blk[i * 4 + 3] = word & 0xff;
+        st[i] = pads.opadState[i];
+      }
+      sha256CompressBlock_(st, blk, 0, w);
+
+      for (let i = 0; i < 8; i++) {
+        uWords[i] = st[i];
+        tWords[i] ^= st[i];
       }
     }
-    dk.set(t, (blockIdx - 1) * 32);
+
+    const base = (blockIdx - 1) * 32;
+    for (let i = 0; i < 8; i++) {
+      const word = tWords[i];
+      dk[base + i * 4] = (word >>> 24) & 0xff;
+      dk[base + i * 4 + 1] = (word >>> 16) & 0xff;
+      dk[base + i * 4 + 2] = (word >>> 8) & 0xff;
+      dk[base + i * 4 + 3] = word & 0xff;
+    }
   }
   return dk.slice(0, keyLen);
 }
